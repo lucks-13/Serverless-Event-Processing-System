@@ -20,4 +20,10 @@ async def worker_loop() -> None:
     while True:
         record = await event_queue.get()
         try:
-            
+            for attempt in range(1, max_retries + 1):
+                record.attempts = attempt
+                try:
+                    await process_once(record)
+                    record.status = "processed"
+                    record.error_message = None
+                    store.p
