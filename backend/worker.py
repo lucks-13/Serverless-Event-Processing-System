@@ -47,4 +47,8 @@ async def replay_dlq(event_id: str) -> bool:
             record.status = "queued"
             record.attempts = 0
             record.error_message = None
-            await even
+            await event_queue.put(record)
+            return True
+    return False
+
+def
