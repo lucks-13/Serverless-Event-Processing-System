@@ -37,4 +37,14 @@ async def worker_loop() -> None:
                         record.status = "failed_dlq"
                         store.dlq.append(record)
         finally:
-            event_queue.task
+            event_queue.task_done()
+
+async def replay_dlq(event_id: str) -> bool:
+    for idx, item in enumerate(store.dlq):
+        if item.event_id == event_id:
+            record = store.dlq.pop(idx)
+            record.simulate_failure = False
+            record.status = "queued"
+            record.attempts = 0
+            record.error_message = None
+            await even
