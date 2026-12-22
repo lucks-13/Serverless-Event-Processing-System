@@ -6,4 +6,5 @@ processed_ids: Set[str] = set()
 events: Dict[str, EventRecord] = {}
 dlq: List[EventRecord] = []
 
-def 
+def is_duplicate(event_id: str) -> bool:
+    return event_id in processed_ids
