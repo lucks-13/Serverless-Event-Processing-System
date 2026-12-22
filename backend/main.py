@@ -27,4 +27,12 @@ app.add_middleware(
 
 @app.post("/events", status_code = 202)
 async def ingest_event(payload: EventIn):
-    if store
+    if store.is_duplicate(payload.event_id):
+        existing = store.events.get(payload.event_id)
+        return {
+            "status": "deplicate",
+            "event_id": payload.event_id,
+            "record": existing
+        }
+
+    record = 
