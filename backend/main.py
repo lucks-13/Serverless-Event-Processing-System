@@ -71,5 +71,6 @@ async def get_metrics():
         "processed": processed,
         "retrying": retrying,
         "queued": queued,
-        "fa"
+        "failed_dlq": failed_dlq,
+        "unique_processed_ids": len(store.processed_ids)
     }
