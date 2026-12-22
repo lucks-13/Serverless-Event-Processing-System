@@ -62,4 +62,10 @@ async def replay_dlq_event(event_id: str):
 @app.get("/metrics")
 async def get_metrics():
     records = list(store.events.values())
-    processed = sum()
+    processed = sum(1 for r in records if r.status == "processed")
+    failed_dlq = sum(1 for r in records if r.status == "failed_dlq")
+    retrying = sum(1 for r in records if r.status == "retrying")
+    queued = sum(1 for r in records if r.status == "queued")
+    return {
+        
+    }
