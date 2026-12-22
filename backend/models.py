@@ -12,5 +12,7 @@ class EventRecord(BaseModel):
     event_id: str
     event_type: str
     payload: Dict[str, Any]
-    status:  "queued"
-    attempts: 
+    status: str = "queued"
+    attempts: int = 0
+    error_message: Optional[str] = None
+    cr
