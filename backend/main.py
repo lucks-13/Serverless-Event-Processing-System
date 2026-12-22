@@ -16,4 +16,15 @@ async def lifespan(app: FastAPI):
     finally:
         task.cancel()
 
-app = FastAPI(title="Serverless Event Process")
+app = FastAPI(title="Serverless Event Processing System", lifespan = lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins = ["*"],
+    allow_methods = ["*"],
+    allow_headers = ["*"]
+)
+
+@app.post("/events", status_code = 202)
+async def ingest_event(payload: EventIn):
+    if store
