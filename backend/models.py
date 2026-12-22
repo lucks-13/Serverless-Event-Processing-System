@@ -15,4 +15,6 @@ class EventRecord(BaseModel):
     status: str = "queued"
     attempts: int = 0
     error_message: Optional[str] = None
-    cr
+    created_at: str = Field(
+        default_factory = lambda: datetime.now(timezone.utc).isoformat()
+    )
