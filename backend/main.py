@@ -56,4 +56,10 @@ async def list_dlq():
 async def replay_dlq_event(event_id: str):
     ok = await replay_dlq(event_id)
     if not ok:
-        raise HTTPException(status_code = 404, detail = "Event not found in ")
+        raise HTTPException(status_code = 404, detail = "Event not found in DLQ")
+    return {"status": "requeued", "event_id": event_id}
+
+@app.get("/metrics")
+async def get_metrics():
+    records = list(store.events.values())
+    processed = sum()
