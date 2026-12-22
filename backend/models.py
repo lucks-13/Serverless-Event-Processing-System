@@ -1,3 +1,9 @@
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
-from pydantic import BaseModel, 
+from pydantic import BaseModel, Field
+
+class EventIn(BaseModel):
+    event_id: str
+    event_type: str
+    payload: Dict[str, Any] = Field(default_factory = dict)
+    simulate_failure: 
