@@ -37,5 +37,7 @@ async def ingest_event(payload: EventIn):
 
     record = EventRecord(
         event_id = payload.event_id,
-        event_type = payload.
+        event_type = payload.event_type,
+        payload = payload.payload,
+        
     )
