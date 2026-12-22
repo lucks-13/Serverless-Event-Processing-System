@@ -31,4 +31,10 @@ async def worker_loop() -> None:
                 except Exception as exc:
                     record.error_message = str(exc)
                     if attempt < max_retries:
-                        
+                        record.status = "retrying"
+                        await asyncio.sleep(0.2 * attempt)
+                    else:
+                        record.status = "failed_dlq"
+                        store.dlq.append(record)
+        finally:
+            event_queue.task
