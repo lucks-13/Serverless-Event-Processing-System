@@ -26,4 +26,9 @@ async def worker_loop() -> None:
                     await process_once(record)
                     record.status = "processed"
                     record.error_message = None
-                    store.p
+                    store.processed_ids.add(record.event_id)
+                    break
+                except Exception as exc:
+                    record.error_message = str(exc)
+                    if attempt < max_retries:
+                        
