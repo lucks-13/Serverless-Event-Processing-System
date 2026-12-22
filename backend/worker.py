@@ -11,4 +11,13 @@ async def enqueue_event(record: EventRecord) -> None:
     store.events[record.event_id] = record
     await event_queue.put(record)
 
-async process_once(record: Eve)
+async def process_once(record: EventRecord) -> None:
+    await asyncio.sleep(0.15)
+    if record.simulate_failure:
+        raise RuntimeError("Simulated downstream processor failure")
+
+async def worker_loop() -> None:
+    while True:
+        record = await event_queue.get()
+        try:
+            
