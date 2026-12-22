@@ -67,5 +67,9 @@ async def get_metrics():
     retrying = sum(1 for r in records if r.status == "retrying")
     queued = sum(1 for r in records if r.status == "queued")
     return {
-        
+        "total_events": len(records),
+        "processed": processed,
+        "retrying": retrying,
+        "queued": queued,
+        "fa"
     }
