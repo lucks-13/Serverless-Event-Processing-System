@@ -48,4 +48,12 @@ async def ingest_event(payload: EventIn):
 async def list_events():
     return list(store.events.values())
 
-@app.
+@app.get("/dlq")
+async def list_dlq():
+    return get_dlq_items()
+
+@app.post("/dlq/{event_id}/reply")
+async def replay_dlq_event(event_id: str):
+    ok = await replay_dlq(event_id)
+    if not ok:
+        raise HTTPException(status_code = 404, detail = "Event not found in ")
