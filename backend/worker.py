@@ -27,7 +27,8 @@ def persist(record: EventRecord) -> None:
 
 async def enqueue_event(record: EventRecord) -> None:
     store.events[record.event_id] = record
-    store.in_flight_ids.add()
+    store.in_flight_ids.add(record.event_id)
+    persist(record)
     await event_queue.put(record)
 
 async def process_once(record: EventRecord) -> None:
