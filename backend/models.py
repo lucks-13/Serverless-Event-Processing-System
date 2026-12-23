@@ -16,7 +16,8 @@ class EventRecord(BaseModel):
     payload: Dict[str, Any]
     simulate_failure: bool = False
     target_url: Optional[str] = None
-    has_byok: 
+    has_byok: bool = False
+    delivery_mode: str = "simulated"
     status: str = "queued"
     attempts: int = 0
     error_message: Optional[str] = None
