@@ -17,4 +17,10 @@ async def test_ingest_duplicate_dlq_and_reply():
     worker_task = asyncio.create_task(worker_loop())
     try:
         transport = ASGITransport(app = app)
-        async with AsyncClient(transport = transport, base_url = "http://test")
+        async with AsyncClient(transport = transport, base_url = "http://test") as client:
+            res = await client.post(
+                "/events",
+                json = {"event_id": "evt-1", "event_type": "order.created", "payload": {"amt": 10}}
+            )
+            assert res.status_code == 202
+            assert res.
