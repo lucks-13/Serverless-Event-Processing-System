@@ -27,9 +27,19 @@ def persist(record: EventRecord) -> None:
         record.model_dump(),
     )
 
-async def enqueue_event(record: EventRecord) -> None:
+async def enqueue_event(record: EventRecord, api_key: Optional[str] = None) -> None:
     if api_key:
-        byok_secrets[record.ev]
+        byok_secrets[record.event_id] = api_key
+    store.events[record.event_id] = record
+    store.in_flight_ids.add(record.event_id)
+    persist(record)
+    await event_queue.put(record)
+
+async def process_once(record: EventRecord) -> None:
+    secret = byok_secrets.get(record.event_id)
+    mode, fallback_reason = await deliver_event(
+        target_url = record
+    )
 
     store.events[record.event_id] = record
     store.in_flight_ids.add(record.event_id)
