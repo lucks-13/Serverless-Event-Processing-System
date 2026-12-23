@@ -17,7 +17,8 @@ def hydrate_from_db() -> None:
         store.events[record.event_id] = record
         if record.status == "porcessed":
             store.processed_ids.add(record.event_id)
-        elif record.status
+        elif record.status == "failed_dlq":
+            store.dlq.append(record)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
