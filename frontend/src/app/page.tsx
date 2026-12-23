@@ -30,5 +30,7 @@ const DEFAULT_API =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 export default function DashboardPage() {
-    const [apiUrl, setApiUrl]
+    const [apiUrl, setApiUrl] = useState(DEFAULT_API);
+    const [eventId, setEventId] = useState("evt-100");
+    const [eventType, ]
 }
