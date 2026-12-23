@@ -8,5 +8,15 @@ DB_PATH = Path(__file__).with_name("events.db")
 def init_db() -> None:
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
-            
+            """
+            CREATE TABLE IF NOT EXISTS events (
+                event_id TEXT PRIMARY KEY,
+                event_type TEXT NOT NULL,
+                status TEXT NOT NULL,
+                attempts INTEGER NOT NULL,
+                record_json TEXT NOT NULL
+            )
+            """
         )
+
+def save_event_row(event_id: str, event_type: str, status: str, )
