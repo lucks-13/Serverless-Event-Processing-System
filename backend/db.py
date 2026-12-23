@@ -19,4 +19,11 @@ def init_db() -> None:
             """
         )
 
-def save_event_row(event_id: str, event_type: str, status: str, )
+def save_event_row(event_id: str, event_type: str, status: str, attempts: int, record: Dict[str, Any]) -> None:
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            In
+            """,
+            (event_id, event_type, status, attempts, json.dumps(record))
+        )
