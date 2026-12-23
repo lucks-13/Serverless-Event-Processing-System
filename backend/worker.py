@@ -38,57 +38,18 @@ async def enqueue_event(record: EventRecord, api_key: Optional[str] = None) -> N
 async def process_once(record: EventRecord) -> None:
     secret = byok_secrets.get(record.event_id)
     mode, fallback_reason = await deliver_event(
-        target_url = record.target_url,
-        api_key = secret,
-        event_payload = {
+        target_url=record.target_url,
+        api_key=secret,
+        event_payload={
             "event_id": record.event_id,
             "event_type": record.event_type,
-            "payload": record.payload
+            "payload": record.payload,
         },
-        simulate_failure = record.simulate_failure,
+        simulate_failure=record.simulate_failure,
     )
     record.delivery_mode = mode
     if fallback_reason:
         record.error_message = f"Fallback used: {fallback_reason}"
-
-async def worker_loop() -> None:
-    while True:
-        record = await event_queue.get()
-    try:
-        for attempt in range(1, max_retries + 1):
-            record.attempts = attempt
-        try:
-            await process_once(record)
-            record.status = "processed"
-            if record.delivery_mode == "external":
-                record.error_message = None
-            store.processed_ids.add(record.event_id)
-            store.in_flight_ids.discard(record.event_id)
-            byok_secrets.pop(record.event_id, None)
-            persist(record)
-            break
-        except Exception as exc:
-            record.error_message = str(exc)
-            if attempt < max_retries:
-                record.status = "retrying"
-                persist(record)
-                await asyncio.sleep(0.2 * attempt)
-            else:
-                record.status = "failed_dlq"
-                store.in_flight_ids.discard(record.event_id)
-                byok_secrets.pop(record.event_id, None)
-                store.dlq.append(record)
-
-
-    store.events[record.event_id] = record
-    store.in_flight_ids.add(record.event_id)
-    persist(record)
-    await event_queue.put(record)
-
-async def process_once(record: EventRecord) -> None:
-    await asyncio.sleep(0.15)
-    if record.simulate_failure:
-        raise RuntimeError("Simulated downstream processor failure")
 
 async def worker_loop() -> None:
     while True:
@@ -99,9 +60,11 @@ async def worker_loop() -> None:
                 try:
                     await process_once(record)
                     record.status = "processed"
-                    record.error_message = None
+                    if record.delivery_mode == "external":
+                        record.error_message = None
                     store.processed_ids.add(record.event_id)
                     store.in_flight_ids.discard(record.event_id)
+                    byok_secrets.pop(record.event_id, None)
                     persist(record)
                     break
                 except Exception as exc:
@@ -113,6 +76,7 @@ async def worker_loop() -> None:
                     else:
                         record.status = "failed_dlq"
                         store.in_flight_ids.discard(record.event_id)
+                        byok_secrets.pop(record.event_id, None)
                         store.dlq.append(record)
                         persist(record)
         finally:
@@ -139,5 +103,6 @@ def clear_dlq() -> int:
     count = len(store.dlq)
     for item in store.dlq:
         store.in_flight_ids.discard(item.event_id)
+        byok_secrets.pop(item.event_id, None)
     store.dlq.clear()
     return count
