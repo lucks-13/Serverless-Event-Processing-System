@@ -77,8 +77,11 @@ async def ingest_event(payload: EventIn):
     record = EventRecord(
         event_id = payload.event_id,
         event_type = payload.event_type,
-        
+        payload = payload.simulate_failure,
+        target_url = payload.target_url,
+        has_byok = bool(payload.api_key)
     )
+    record.payload = {**record.payload, "routed_to": route_event(rec)}
 
 
 @app.get("/events")
