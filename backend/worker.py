@@ -18,11 +18,16 @@ def route_event(event_type: str) -> str:
 
 def persist(record: EventRecord) -> None:
     db.save_event_row(
-        
+        record.event_id,
+        record.event_type,
+        record.status,
+        record.attempts,
+        record.model_dump()
     )
 
 async def enqueue_event(record: EventRecord) -> None:
     store.events[record.event_id] = record
+    store.in_flight_ids.add()
     await event_queue.put(record)
 
 async def process_once(record: EventRecord) -> None:
