@@ -65,7 +65,12 @@ async def list_events(
     status: Optional[str] = Query(default = None),
     event_type: Optional[str] = Query(default = None)
 ):
-    return list(store.events.values())
+    items = list(store.events.values())
+    if status:
+        items = [r for r in items if r.status == status]
+    if event_type:
+        items = [r for r in items if r.event_type == event_type]
+    return items
 
 @app.get("/dlq")
 async def list_dlq():
@@ -91,5 +96,6 @@ async def get_metrics():
         "retrying": retrying,
         "queued": queued,
         "failed_dlq": failed_dlq,
+        "in_flight": len()
         "unique_processed_ids": len(store.processed_ids)
     }
