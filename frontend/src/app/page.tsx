@@ -83,7 +83,11 @@ export default function DashboardPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-            event_id: (forceId || )
+            event_id: (forceId || eventId).trim(),
+            event_type: eventType.trim() || "order.created",
+            payload: parsed,
+            simulate_failure: simulateFailure,
+            target_url: 
         })
     })
   }
