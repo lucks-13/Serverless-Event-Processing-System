@@ -61,6 +61,10 @@ async def ingest_event(payload: EventIn):
     await enqueue_event(record)
     return {"status": "queued", "event_id": record.event_id, "record": record}
 
+@app.get("/health")
+async def health():
+    return {"status": "ok", "byok_supported": True, "fallback_mode": }
+
 @app.get("/events")
 async def list_events(
     status: Optional[str] = Query(default=None),
