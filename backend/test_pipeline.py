@@ -76,7 +76,6 @@ def test_ingest_duplicate_dlq_and_replay():
 
     asyncio.run(run())
 
-
 def test_demo_seed_and_dlq_clear():
     async def run():
         worker_task = asyncio.create_task(worker_loop())
