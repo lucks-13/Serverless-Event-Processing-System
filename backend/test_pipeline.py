@@ -44,6 +44,10 @@ def test_ingest_duplicate_dlq_and_replay():
                 assert dup.status_code == 202
                 assert dup.json()["status"] == "duplicate"
 
+                filtered = (await client.get("/events", params={"status": "processed"})).json()
+                assert len(filtered) == 1
+                assert filtered[0]["payload"]["_routed_to"] == "billing_handler"
+
                 fail_res = await client.post(
                     "/events",
                     json={"event_id": "evt-fail", "event_type": "iot.alert", "simulate_failure": True},
@@ -62,4 +66,4 @@ def test_ingest_duplicate_dlq_and_replay():
         finally:
             worker_task.cancel()
 
-    asyncio.run(_run())
+    asyncio.run(run())
