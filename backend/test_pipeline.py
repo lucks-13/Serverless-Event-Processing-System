@@ -8,7 +8,7 @@ import worker
 from main import app
 from worker import worker_loop
 
-@pytest.fixture(autouse = True)
+@pytest.fixture(autouse=True)
 def reset_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test_events.db")
     db.init_db()
@@ -16,6 +16,7 @@ def reset_store(tmp_path, monkeypatch):
     store.in_flight_ids.clear()
     store.events.clear()
     store.dlq.clear()
+    worker.byok_secrets.clear()
     while not worker.event_queue.empty():
         worker.event_queue.get_nowait()
         worker.event_queue.task_done()
@@ -24,19 +25,20 @@ def test_ingest_duplicate_dlq_and_replay():
     async def run():
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app = app)
-            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
                 res = await client.post(
                     "/events",
                     json={
                         "event_id": "evt-1",
-                        "event_type": "order.created","payload": {"amt": 10},
-                        "api_key": "secret-test-key"
+                        "event_type": "order.created",
+                        "payload": {"amt": 10},
+                        "api_key": "secret-test-key",
                     },
                 )
                 assert res.status_code == 202
                 assert res.json()["status"] == "queued"
-                assert res.json()["record"]["as_byok"] is True
+                assert res.json()["record"]["has_byok"] is True
                 assert "api_key" not in res.json()["record"]
 
                 await asyncio.sleep(0.35)
@@ -74,12 +76,13 @@ def test_ingest_duplicate_dlq_and_replay():
 
     asyncio.run(run())
 
-def test_demo_seed_and_alq_clear():
+
+def test_demo_seed_and_dlq_clear():
     async def run():
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app = app)
-            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
                 seed_res = await client.post("/demo/seed")
                 assert seed_res.status_code == 202
                 assert seed_res.json()["duplicate_demo"] == "duplicate"
@@ -91,4 +94,9 @@ def test_demo_seed_and_alq_clear():
 
                 cleared = await client.delete("/dlq")
                 assert cleared.status_code == 200
-                assert cleared.json()[]
+                assert cleared.json()["removed_count"] == 1
+                assert (await client.get("/dlq")).json() == []
+        finally:
+            worker_task.cancel()
+
+    asyncio.run(run())
