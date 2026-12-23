@@ -2,14 +2,15 @@ import asyncio
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+import db
 import store
 import worker
 from main import app
 from worker import worker_loop
 
-
 @pytest.fixture(autouse=True)
-def reset_store():
+def reset_store(tmp_path, monkeypatch):
+    
     store.processed_ids.clear()
     store.events.clear()
     store.dlq.clear()

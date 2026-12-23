@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 import db
@@ -15,7 +15,7 @@ def hydrate_from_db() -> None:
     for row in db.load_event_rows():
         record = EventRecord(**row)
         store.events[record.event_id] = record
-        if record.status == "porcessed":
+        if record.status == "processed":
             store.processed_ids.add(record.event_id)
         elif record.status == "failed_dlq":
             store.dlq.append(record)
@@ -31,16 +31,16 @@ async def lifespan(app: FastAPI):
     finally:
         task.cancel()
 
-app = FastAPI(title="Serverless Event Processing System", lifespan = lifespan)
+app = FastAPI(title="Serverless Event Processing System", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins = ["*"],
-    allow_methods = ["*"],
-    allow_headers = ["*"]
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"]
 )
 
-@app.post("/events", status_code = 202)
+@app.post("/events", status_code=202)
 async def ingest_event(payload: EventIn):
     if store.is_duplicate(payload.event_id):
         existing = store.events.get(payload.event_id)
@@ -51,10 +51,10 @@ async def ingest_event(payload: EventIn):
         }
 
     record = EventRecord(
-        event_id = payload.event_id,
-        event_type = payload.event_type,
-        payload = payload.payload,
-        simulate_failure = payload.simulate_failure
+        event_id=payload.event_id,
+        event_type=payload.event_type,
+        payload=payload.payload,
+        simulate_failure=payload.simulate_failure
     )
     record.payload = {**record.payload, "routed_to": route_event(record.event_type)}
     await enqueue_event(record)
@@ -62,8 +62,8 @@ async def ingest_event(payload: EventIn):
 
 @app.get("/events")
 async def list_events(
-    status: Optional[str] = Query(default = None),
-    event_type: Optional[str] = Query(default = None)
+    status: Optional[str] = Query(default=None),
+    event_type: Optional[str] = Query(default=None)
 ):
     items = list(store.events.values())
     if status:
@@ -80,7 +80,7 @@ async def list_dlq():
 async def replay_dlq_event(event_id: str):
     ok = await replay_dlq(event_id)
     if not ok:
-        raise HTTPException(status_code = 404, detail = "Event not found in DLQ")
+        raise HTTPException(status_code=404, detail="Event not found in DLQ")
     return {"status": "requeued", "event_id": event_id}
 
 @app.get("/metrics")
@@ -96,6 +96,6 @@ async def get_metrics():
         "retrying": retrying,
         "queued": queued,
         "failed_dlq": failed_dlq,
-        "in_flight": len()
+        "in_flight": len(store.in_flight_ids),
         "unique_processed_ids": len(store.processed_ids)
     }
