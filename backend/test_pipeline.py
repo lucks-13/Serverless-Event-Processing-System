@@ -83,3 +83,10 @@ def test_demo_seed_and_alq_clear():
                 seed_res = await client.post("/demo/seed")
                 assert seed_res.status_code == 202
                 assert seed_res.json()["duplicate_demo"] == "duplicate"
+
+                await asyncio.sleep(1.2)
+                dlq = (await client.get("/dlq")).json()
+                assert len(dlq) == 1
+                assert dlq[0]["event_id"] == "demo-dlq-303"
+
+                cleared = await client.delete
