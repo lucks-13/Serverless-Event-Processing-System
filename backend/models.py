@@ -12,9 +12,10 @@ class EventRecord(BaseModel):
     event_id: str
     event_type: str
     payload: Dict[str, Any]
+    simulate_failure: bool = False
     status: str = "queued"
     attempts: int = 0
     error_message: Optional[str] = None
     created_at: str = Field(
-        default_factory = lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )

@@ -46,7 +46,7 @@ def test_ingest_duplicate_dlq_and_replay():
 
                 filtered = (await client.get("/events", params={"status": "processed"})).json()
                 assert len(filtered) == 1
-                assert filtered[0]["payload"]["_routed_to"] == "billing_handler"
+                assert filtered[0]["payload"]["routed_to"] == "billing_handler"
 
                 fail_res = await client.post(
                     "/events",
