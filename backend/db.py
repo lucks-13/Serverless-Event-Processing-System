@@ -25,7 +25,12 @@ def save_event_row(event_id: str, event_type: str, status: str, attempts: int, r
             """
             INSERT INTO events (event_id, event_type, status, attempts, record_json)
             VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT (event_id) DO UP
+            ON CONFLICT(event_id) DO UPDATE SET
+                status = excluded.status,
+                attempts = excluded.attempts,
+                record_json = excluded.record_json
             """,
-            (event_id, event_type, status, attempts, json.dumps(record))
+            (event_id, event_type, status, attempts, json.dumps(record)),
         )
+
+def load_event_row() -> 
