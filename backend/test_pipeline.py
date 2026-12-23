@@ -36,7 +36,8 @@ def test_ingest_duplicate_dlq_and_replay():
                 )
                 assert res.status_code == 202
                 assert res.json()["status"] == "queued"
-                assert res.json()[]
+                assert res.json()["record"]["as_byok"] is True
+                assert "api_key" not in res.json()["record"]
 
                 await asyncio.sleep(0.35)
                 metrics = (await client.get("/metrics")).json()
@@ -72,3 +73,7 @@ def test_ingest_duplicate_dlq_and_replay():
             worker_task.cancel()
 
     asyncio.run(run())
+
+def test_demo_seed_and_alq_clear():
+    async def run():
+        
