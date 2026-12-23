@@ -8,6 +8,7 @@ from models import EventRecord
 max_retries = 3
 event_queue: asyncio.Queue[EventRecord] = asyncio.Queue()
 
+
 def route_event(event_type: str) -> str:
     prefix = event_type.split(".", 1)[0].lower()
     if prefix == "order":
@@ -22,7 +23,7 @@ def persist(record: EventRecord) -> None:
         record.event_type,
         record.status,
         record.attempts,
-        record.model_dump()
+        record.model_dump(),
     )
 
 async def enqueue_event(record: EventRecord) -> None:
@@ -43,26 +44,24 @@ async def worker_loop() -> None:
             for attempt in range(1, max_retries + 1):
                 record.attempts = attempt
                 try:
-                    for attempt in range(1, max_retries + 1):
-                        record.attempts = attempt
-                        try:
-                            await process_once(record)
-                            record.status = "processed"
-                            record.error_message = None
-                            store.processed_ids.add(record.event_id)
-                            store.in_flight_ids.discard(record.event_id)
-                            persist(record)
-                            break
-                        except Exception as exc:
-                            record.error_message = str(exc)
-                            if attempt < max_retries:
-                                record.status = "retrying"
-                                persist(record)
-                                await asyncio.sleep(0.2 * attempt)
-                            else:
-                                record.status = "failed_dlq"
-                                store
-                                store.dlq.append(record)
+                    await process_once(record)
+                    record.status = "processed"
+                    record.error_message = None
+                    store.processed_ids.add(record.event_id)
+                    store.in_flight_ids.discard(record.event_id)
+                    persist(record)
+                    break
+                except Exception as exc:
+                    record.error_message = str(exc)
+                    if attempt < max_retries:
+                        record.status = "retrying"
+                        persist(record)
+                        await asyncio.sleep(0.2 * attempt)
+                    else:
+                        record.status = "failed_dlq"
+                        store.in_flight_ids.discard(record.event_id)
+                        store.dlq.append(record)
+                        persist(record)
         finally:
             event_queue.task_done()
 
@@ -74,6 +73,8 @@ async def replay_dlq(event_id: str) -> bool:
             record.status = "queued"
             record.attempts = 0
             record.error_message = None
+            store.in_flight_ids.add(record.event_id)
+            persist(record)
             await event_queue.put(record)
             return True
     return False
