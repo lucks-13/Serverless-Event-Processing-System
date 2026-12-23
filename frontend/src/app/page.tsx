@@ -36,5 +36,10 @@ export default function DashboardPage() {
     const [payloadText, setPayloadText] = useState('{"amount": 49}');
     const [targetUrl, setTargetUrl] = useState("");
     const [apiKey, setApiKey] = useState("");
-    const
+    const [simulateFailure, setSimulateFailure] = useState(false);
+    const [statusFilter, setStatusFilter] = useState("");
+
+    const [metrics, setMetrics] = useState<Metrics | null>(null);
+    const [events, setEvents] = useState<EventRecord[]>([]);
+    const [dlq, setDlq] = useState
 }
