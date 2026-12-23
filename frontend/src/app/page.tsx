@@ -3,43 +3,52 @@
 import { useCallback, useEffect, useState } from "react";
 
 type EventRecord = {
-    event_id: string;
-    event_type: string;
-    status: string;
-    attempts: number;
-    has_byok: boolean;
-    delivery_mode: string;
-    target_url?: string | null;
-    error_message?: string | null;
-    payload: Record<string, unknown>;
+  event_id: string;
+  event_type: string;
+  status: string;
+  attempts: number;
+  has_byok: boolean;
+  delivery_mode: string;
+  target_url?: string | null;
+  error_message?: string | null;
+  payload: Record<string, unknown>;
 };
 
 type Metrics = {
-    total_events: number;
-    processed: number;
-    retrying: number;
-    queued: number;
-    failed_dlq: number;
-    dlq_size: number;
-    in_flight: number;
-    unique_processed_ids: number;
-    avg_attempts: number;
+  total_events: number;
+  processed: number;
+  retrying: number;
+  queued: number;
+  failed_dlq: number;
+  dlq_size: number;
+  in_flight: number;
+  unique_processed_ids: number;
+  avg_attempts: number;
 };
 
 const DEFAULT_API =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 export default function DashboardPage() {
-    const [apiUrl, setApiUrl] = useState(DEFAULT_API);
-    const [eventId, setEventId] = useState("evt-100");
-    const [eventType, setEventType] = useState("order.created");
-    const [payloadText, setPayloadText] = useState('{"amount": 49}');
-    const [targetUrl, setTargetUrl] = useState("");
-    const [apiKey, setApiKey] = useState("");
-    const [simulateFailure, setSimulateFailure] = useState(false);
-    const [statusFilter, setStatusFilter] = useState("");
+  const [apiUrl, setApiUrl] = useState(DEFAULT_API);
+  const [eventId, setEventId] = useState("evt-100");
+  const [eventType, setEventType] = useState("order.created");
+  const [payloadText, setPayloadText] = useState('{"amount": 49}');
+  const [targetUrl, setTargetUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [simulateFailure, setSimulateFailure] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
 
-    const [metrics, setMetrics] = useState<Metrics | null>(null);
-    const [events, setEvents] = useState<EventRecord[]>([]);
-    const [dlq, setDlq] = useState
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [dlq, setDlq] = useState<EventRecord[]>([]);
+  const [notice, setNotice] = useState("");
+
+  const base = apiUrl.replace(/\/+$/, "");
+
+  const refresh = useCallback(async () => {
+    try {
+        
+    }
+  })
 }
