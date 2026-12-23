@@ -82,4 +82,8 @@ def get_dlq_items() -> List[EventRecord]:
     return store.dlq
 
 def clear_dlq() -> int:
-    count = len()
+    count = len(store.dlq)
+    for item in store.dlq:
+        store.in_flight_ids.discard(item.event_id)
+    store.dlq.clear()
+    return count

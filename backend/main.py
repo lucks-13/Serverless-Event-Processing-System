@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import db
 import store
 from models import EventIn, EventRecord
-from worker import enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop
+from worker import enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop, clear_dlq
 
 def hydrate_from_db() -> None:
     db.init_db()
@@ -90,12 +90,24 @@ async def get_metrics():
     failed_dlq = sum(1 for r in records if r.status == "failed_dlq")
     retrying = sum(1 for r in records if r.status == "retrying")
     queued = sum(1 for r in records if r.status == "queued")
+    avg_attempts = (
+        round(sum(r.attempts for r in records) / len(records), 2)
+        if records
+        else 0.0
+    )
     return {
         "total_events": len(records),
         "processed": processed,
         "retrying": retrying,
         "queued": queued,
         "failed_dlq": failed_dlq,
+        "dlq_size": len(store.dlq),
         "in_flight": len(store.in_flight_ids),
-        "unique_processed_ids": len(store.processed_ids)
+        "unique_processed_ids": len(store.processed_ids),
+        "avg_attempts": avg_attempts
     }
+
+@app.delete("/dlq")
+async def purge_dlq():
+    removed = clear_dlq()
+    return {"status": "cleared", "removed_count": removed}
