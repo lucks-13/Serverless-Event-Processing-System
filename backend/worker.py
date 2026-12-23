@@ -1,12 +1,14 @@
 import asyncio
-from typing import List
+from typing import Dict, List, Optional
 
 import db
 import store
+from byok_client import deliver_event
 from models import EventRecord
 
 max_retries = 3
 event_queue: asyncio.Queue[EventRecord] = asyncio.Queue()
+byok_secrets: Dict[str, str] = {}
 
 def route_event(event_type: str) -> str:
     prefix = event_type.split(".", 1)[0].lower()
@@ -26,6 +28,9 @@ def persist(record: EventRecord) -> None:
     )
 
 async def enqueue_event(record: EventRecord) -> None:
+    if api_key:
+        byok_secrets[record.ev]
+
     store.events[record.event_id] = record
     store.in_flight_ids.add(record.event_id)
     persist(record)
