@@ -28,10 +28,15 @@ def test_ingest_duplicate_dlq_and_replay():
             async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 res = await client.post(
                     "/events",
-                    json={"event_id": "evt-1", "event_type": "order.created", "payload": {"amt": 10}},
+                    json={
+                        "event_id": "evt-1",
+                        "event_type": "order.created","payload": {"amt": 10},
+                        "api_key": "secret-test-key"
+                    },
                 )
                 assert res.status_code == 202
                 assert res.json()["status"] == "queued"
+                assert res.json()[]
 
                 await asyncio.sleep(0.35)
                 metrics = (await client.get("/metrics")).json()

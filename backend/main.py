@@ -18,7 +18,6 @@ from worker import (
     worker_loop,
 )
 
-
 def hydrate_from_db() -> None:
     db.init_db()
     for row in db.load_event_rows():
