@@ -8,8 +8,16 @@ from fastapi.middleware.cors import CORSMiddleware
 import db
 import store
 from models import EventIn, EventRecord
-from worker import enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop, clear_dlq
 from seed import get_demo_events
+from worker import (
+    clear_dlq,
+    enqueue_event,
+    get_dlq_items,
+    replay_dlq,
+    route_event,
+    worker_loop,
+)
+
 
 def hydrate_from_db() -> None:
     db.init_db()
@@ -38,8 +46,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "byok_supported": True, "fallback_mode": "simulated"}
 
 @app.post("/events", status_code=202)
 async def ingest_event(payload: EventIn):
@@ -48,44 +60,21 @@ async def ingest_event(payload: EventIn):
         return {
             "status": "duplicate",
             "event_id": payload.event_id,
-            "record": existing
+            "record": existing,
         }
 
     record = EventRecord(
         event_id=payload.event_id,
         event_type=payload.event_type,
-        payload=payload.payload,
-        simulate_failure=payload.simulate_failure
+        payload={**payload.payload, "routed_to": route_event(payload.event_type)},
+        simulate_failure=payload.simulate_failure,
+        target_url=payload.target_url,
+        has_byok=bool(payload.api_key),
     )
-    record.payload = {**record.payload, "routed_to": route_event(record.event_type)}
-    await enqueue_event(record)
+    await enqueue_event(record, api_key=payload.api_key)
     return {"status": "queued", "event_id": record.event_id, "record": record}
 
-@app.get("/health")
-async def health():
-    return {"status": "ok", "byok_supported": True, "fallback_mode": "simulated"}
-
-@app.post("/events", status_code = 202)
-async def ingest_event(payload: EventIn):
-    if store.is_duplicate(payload: EventIn):
-        existing = store.events.get(payload.event_id)
-        return {
-            "status": "duplicate",
-            "event_id": payload.event_id,
-            "record": existing
-        }
-    record = EventRecord(
-        event_id = payload.event_id,
-        event_type = payload.event_type,
-        payload = payload.simulate_failure,
-        target_url = payload.target_url,
-        has_byok = bool(payload.api_key)
-    )
-    record.payload = {**record.payload, "routed_to": route_event(record.event_type)}
-    await enqueue_event(record, api_key = payload.api_key)
-    return {"status": "queued", "event_id": record.event_id, "record": record}
-
-@app.post("/demo/seed", status_code = 202)
+@app.post("/demo/seed", status_code=202)
 async def seed_demo():
     results = []
     for item in get_demo_events():
@@ -93,21 +82,23 @@ async def seed_demo():
             results.append({"event_id": item.event_id, "status": "duplicate"})
             continue
         record = EventRecord(
-            event_id = item.event_id,
-            event_type = item.event_type,
-            payload = {**item.payload, "routed_to": route_event(item.event_type)},
-            simulate_failure = item.simulate_failure,
-            target_url = item.target_url,
-            has_byok = bool(item.api_key)
+            event_id=item.event_id,
+            event_type=item.event_type,
+            payload={**item.payload, "routed_to": route_event(item.event_type)},
+            simulate_failure=item.simulate_failure,
+            target_url=item.target_url,
+            has_byok=bool(item.api_key),
         )
-        await enqueue_event(record, api_key = item.api_key)
+        await enqueue_event(record, api_key=item.api_key)
         results.append({"event_id": record.event_id, "status": "queued"})
-    dup_check = 
+
+    dup_check = await ingest_event(get_demo_events()[0])
+    return {"seeded": results, "duplicate_demo": dup_check["status"]}
 
 @app.get("/events")
 async def list_events(
     status: Optional[str] = Query(default=None),
-    event_type: Optional[str] = Query(default=None)
+    event_type: Optional[str] = Query(default=None),
 ):
     items = list(store.events.values())
     if status:
@@ -126,6 +117,11 @@ async def replay_dlq_event(event_id: str):
     if not ok:
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
     return {"status": "requeued", "event_id": event_id}
+
+@app.delete("/dlq")
+async def purge_dlq():
+    removed = clear_dlq()
+    return {"status": "cleared", "removed_count": removed}
 
 @app.get("/metrics")
 async def get_metrics():
@@ -148,10 +144,5 @@ async def get_metrics():
         "dlq_size": len(store.dlq),
         "in_flight": len(store.in_flight_ids),
         "unique_processed_ids": len(store.processed_ids),
-        "avg_attempts": avg_attempts
+        "avg_attempts": avg_attempts,
     }
-
-@app.delete("/dlq")
-async def purge_dlq():
-    removed = clear_dlq()
-    return {"status": "cleared", "removed_count": removed}
