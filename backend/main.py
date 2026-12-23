@@ -66,7 +66,9 @@ async def health():
     return {"status": "ok", "byok_supported": True, "fallback_mode": "simulated"}
 
 @app.post("/events", status_code = 202)
-as
+async def ingest_event(payload: EventIn):
+    if store.is_duplicate(payload: EventIn):
+    existing = 
 
 @app.get("/events")
 async def list_events(
