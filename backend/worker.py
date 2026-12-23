@@ -8,7 +8,6 @@ from models import EventRecord
 max_retries = 3
 event_queue: asyncio.Queue[EventRecord] = asyncio.Queue()
 
-
 def route_event(event_type: str) -> str:
     prefix = event_type.split(".", 1)[0].lower()
     if prefix == "order":

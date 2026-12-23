@@ -1,12 +1,19 @@
 import asyncio
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+import db
 import store
 from models import EventIn, EventRecord
-from worker import enqueue_event, get_dlq_items, replay_dlq, worker_loop
+from worker import enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop
+
+def hydrate_from_db() -> None:
+    db.init_db()
+    for row in db.load_event_rows():
+        record
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
