@@ -63,7 +63,10 @@ async def ingest_event(payload: EventIn):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "byok_supported": True, "fallback_mode": }
+    return {"status": "ok", "byok_supported": True, "fallback_mode": "simulated"}
+
+@app.post("/events", status_code = 202)
+as
 
 @app.get("/events")
 async def list_events(
