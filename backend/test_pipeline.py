@@ -8,23 +8,24 @@ import worker
 from main import app
 from worker import worker_loop
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse = True)
 def reset_store(tmp_path, monkeypatch):
-    
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test_events.db")
+    db.init_db()
     store.processed_ids.clear()
+    store.in_flight_ids.clear()
     store.events.clear()
     store.dlq.clear()
     while not worker.event_queue.empty():
         worker.event_queue.get_nowait()
         worker.event_queue.task_done()
 
-
 def test_ingest_duplicate_dlq_and_replay():
-    async def _run():
+    async def run():
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as client:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 res = await client.post(
                     "/events",
                     json={"event_id": "evt-1", "event_type": "order.created", "payload": {"amt": 10}},
