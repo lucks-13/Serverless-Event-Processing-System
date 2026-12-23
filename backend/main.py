@@ -68,12 +68,18 @@ async def health():
 @app.post("/events", status_code = 202)
 async def ingest_event(payload: EventIn):
     if store.is_duplicate(payload: EventIn):
-    existing = store.events.get(payload.event_id)
-    return {
-        "status": "duplicate",
-        "event_id": payload.event_id,
+        existing = store.events.get(payload.event_id)
+        return {
+            "status": "duplicate",
+            "event_id": payload.event_id,
+            "record": existing
+        }
+    record = EventRecord(
+        event_id = payload.event_id,
+        event_type = payload.event_type,
         
-    }
+    )
+
 
 @app.get("/events")
 async def list_events(
