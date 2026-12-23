@@ -23,7 +23,9 @@ def save_event_row(event_id: str, event_type: str, status: str, attempts: int, r
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             """
-            In
+            INSERT INTO events (event_id, event_type, status, attempts, record_json)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (event_id) DO UP
             """,
             (event_id, event_type, status, attempts, json.dumps(record))
         )
