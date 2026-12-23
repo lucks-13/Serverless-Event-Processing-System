@@ -10,6 +10,16 @@ event_queue: asyncio.Queue[EventRecord] = asyncio.Queue()
 
 def route_event(event_type: str) -> str:
     prefix = event_type.split(".", 1)[0].lower()
+    if prefix == "order":
+        return "billing_handler"
+    if prefix == "iot":
+        return "telemetry_handler"
+    return "default_handler"
+
+def persist(record: EventRecord) -> None:
+    db.save_event_row(
+        
+    )
 
 async def enqueue_event(record: EventRecord) -> None:
     store.events[record.event_id] = record
