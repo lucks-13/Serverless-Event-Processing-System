@@ -15,5 +15,12 @@ type EventRecord = {
 };
 
 type Metrics = {
-    total_events
+    total_events: number;
+    processed: number;
+    retrying: number;
+    queued: number;
+    failed_dlq: number;
+    dlq_size: number;
+    in_flight: number;
+    unique_p
 }
