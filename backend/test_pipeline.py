@@ -23,4 +23,12 @@ async def test_ingest_duplicate_dlq_and_reply():
                 json = {"event_id": "evt-1", "event_type": "order.created", "payload": {"amt": 10}}
             )
             assert res.status_code == 202
-            assert res.
+            assert res.json()["status"] == "queued"
+
+            await asyncio.sleep(0.35)
+            metrics = (await client.get("/metrics")).json()
+            assert metrics["processed"] == 1
+            dup = await client.post(
+                "/events",
+                json = {"event_"}
+            )
