@@ -50,4 +50,4 @@ async def deliver_event(
     ok, detail = await asyncio.to_thread(post_json_sync, target_url, event_payload, api_key)
     if ok:
         return "external", None
-    return "simulated_fallback"
+    return "simulated_fallback", detail
