@@ -38,8 +38,20 @@ async def enqueue_event(record: EventRecord, api_key: Optional[str] = None) -> N
 async def process_once(record: EventRecord) -> None:
     secret = byok_secrets.get(record.event_id)
     mode, fallback_reason = await deliver_event(
-        target_url = record
+        target_url = record.target_url,
+        api_key = secret,
+        event_payload = {
+            "event_id": record.event_id,
+            "event_type": record.event_type,
+            "payload": record.payload
+        },
+        simulate_failure = record.simulate_failure,
     )
+    record.delivery_mode = mode
+    if fallback_reason:
+        record.error_message = f"Fallback used: {fallback_reason}"
+
+async def worker_loop() 
 
     store.events[record.event_id] = record
     store.in_flight_ids.add(record.event_id)
