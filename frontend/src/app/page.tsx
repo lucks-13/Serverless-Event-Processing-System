@@ -49,7 +49,12 @@ export default function DashboardPage() {
   const refresh = useCallback(async () => {
     try {
         const q = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
-        cons
+        const [mRes, eRes, dRes] = await Promise.all([
+            fetch(`${base}/metrics`),
+            fetch(`${base}/events${q}`),
+            fetch(`${base}/dlq`)
+        ]);
+        
     }
   })
 }
