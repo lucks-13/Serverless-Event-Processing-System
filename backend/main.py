@@ -56,12 +56,15 @@ async def ingest_event(payload: EventIn):
         payload = payload.payload,
         simulate_failure = payload.simulate_failure
     )
-    record.payload = {**record.payload, "routed_to": ro}
+    record.payload = {**record.payload, "routed_to": route_event(record.event_type)}
     await enqueue_event(record)
     return {"status": "queued", "event_id": record.event_id, "record": record}
 
 @app.get("/events")
-async def list_events():
+async def list_events(
+    status: Optional[str] = Query(default = None),
+    event_type: Optional[str] = Query(default = None)
+):
     return list(store.events.values())
 
 @app.get("/dlq")
