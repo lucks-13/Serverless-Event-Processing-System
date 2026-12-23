@@ -7,5 +7,8 @@ type EventRecord = {
     event_type: string;
     status: string;
     attempts: number;
-    
+    has_byok: boolean;
+    delivery_mode: string;
+    target_url?: string | null;
+    error_message?: string | 
 }
