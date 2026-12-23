@@ -43,19 +43,26 @@ async def worker_loop() -> None:
             for attempt in range(1, max_retries + 1):
                 record.attempts = attempt
                 try:
-                    await process_once(record)
-                    record.status = "processed"
-                    record.error_message = None
-                    store.processed_ids.add(record.event_id)
-                    break
-                except Exception as exc:
-                    record.error_message = str(exc)
-                    if attempt < max_retries:
-                        record.status = "retrying"
-                        await asyncio.sleep(0.2 * attempt)
-                    else:
-                        record.status = "failed_dlq"
-                        store.dlq.append(record)
+                    for attempt in range(1, max_retries + 1):
+                        record.attempts = attempt
+                        try:
+                            await process_once(record)
+                            record.status = "processed"
+                            record.error_message = None
+                            store.processed_ids.add(record.event_id)
+                            store.in_flight_ids.discard(record.event_id)
+                            persist(record)
+                            break
+                        except Exception as exc:
+                            record.error_message = str(exc)
+                            if attempt < max_retries:
+                                record.status = "retrying"
+                                persist(record)
+                                await asyncio.sleep(0.2 * attempt)
+                            else:
+                                record.status = "failed_dlq"
+                                store
+                                store.dlq.append(record)
         finally:
             event_queue.task_done()
 
