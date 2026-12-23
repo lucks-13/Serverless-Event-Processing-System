@@ -16,4 +16,13 @@ def post_json_sync(
     }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
-        headers["X-AP"]
+        headers["X-API-Key"] = api_key
+
+    req = urllib.request.Request(
+        url = url,
+        data = json.dumps(body).encode("utf-8"),
+        headers = headers,
+        method = "POST"
+    )
+    try:
+        
