@@ -37,5 +37,17 @@ def post_json_sync(
 async def deliver_event(
         target_url: Optional[str],
         api_key: Optional[str],
-        event_
-)
+        event_payload: Dict[str, Any],
+        simulate_failure: bool,
+) -> Tuple[str, Optional[str]]:
+    await asyncio.sleep(0.1)
+    if simulate_failure:
+        raise RuntimeError("Simulated downstream processor failure")
+
+    if not target_url:
+        return "simulated", None
+
+    ok, detail = await asyncio.to_thread(post_json_sync, target_url, event_payload, api_key)
+    if ok:
+        return "external", None
+    return "simulated_fallback"
