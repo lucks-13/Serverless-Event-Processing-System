@@ -64,7 +64,18 @@ async def worker_loop() -> None:
                 record.error_message = None
             store.processed_ids.add(record.event_id)
             store.in_flight_ids.discard(record.event_id)
-            
+            byok_secrets.pop(record.event_id, None)
+            persist(record)
+            break
+        except Exception as exc:
+            record.error_message = str(exc)
+            if attempt < max_retries:
+                record.status = "retrying"
+                persist(record)
+                await asyncio.sleep(0.2 * attempt)
+            else:
+                
+
 
     store.events[record.event_id] = record
     store.in_flight_ids.add(record.event_id)
