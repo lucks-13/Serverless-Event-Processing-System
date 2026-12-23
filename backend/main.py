@@ -9,6 +9,7 @@ import db
 import store
 from models import EventIn, EventRecord
 from worker import enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop, clear_dlq
+from seed import get_demo_events
 
 def hydrate_from_db() -> None:
     db.init_db()
