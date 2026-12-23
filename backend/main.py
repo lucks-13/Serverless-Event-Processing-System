@@ -19,9 +19,12 @@ def hydrate_from_db() -> None:
             store.processed_ids.add(record.event_id)
         elif record.status == "failed_dlq":
             store.dlq.append(record)
+        elif record.status in ("queued", "retrying"):
+            store.in_flight_ids.add(record.event_id)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    hydrate_from_db()
     task = asyncio.create_task(worker_loop())
     try:
         yield
@@ -53,6 +56,7 @@ async def ingest_event(payload: EventIn):
         payload = payload.payload,
         simulate_failure = payload.simulate_failure
     )
+    record.payload = {**record.payload, "routed_to": ro}
     await enqueue_event(record)
     return {"status": "queued", "event_id": record.event_id, "record": record}
 
