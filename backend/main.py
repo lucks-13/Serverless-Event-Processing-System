@@ -30,7 +30,7 @@ async def ingest_event(payload: EventIn):
     if store.is_duplicate(payload.event_id):
         existing = store.events.get(payload.event_id)
         return {
-            "status": "deplicate",
+            "status": "duplicate",
             "event_id": payload.event_id,
             "record": existing
         }
@@ -52,7 +52,7 @@ async def list_events():
 async def list_dlq():
     return get_dlq_items()
 
-@app.post("/dlq/{event_id}/reply")
+@app.post("/dlq/{event_id}/replay")
 async def replay_dlq_event(event_id: str):
     ok = await replay_dlq(event_id)
     if not ok:
