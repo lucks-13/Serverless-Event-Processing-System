@@ -71,5 +71,10 @@ export default function DashboardPage() {
   }, [refresh]);
 
   async function sendEvent(forceId?: string) {
-    let parsed
+    let parsed: Record<string, unknown> = {};
+    try {
+        parsed = JSON.parse(payloadText || "{}");
+    } catch {
+        
+    }
   }
