@@ -97,8 +97,12 @@ async def seed_demo():
             event_type = item.event_type,
             payload = {**item.payload, "routed_to": route_event(item.event_type)},
             simulate_failure = item.simulate_failure,
-            
+            target_url = item.target_url,
+            has_byok = bool(item.api_key)
         )
+        await enqueue_event(record, api_key = item.api_key)
+        results.append({"event_id": record.event_id, "status": "queued"})
+    dup_check = 
 
 @app.get("/events")
 async def list_events(
