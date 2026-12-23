@@ -29,4 +29,13 @@ def post_json_sync(
             if 200 <= resp.status < 300:
                 return True, f"external_{resp.status}"
             return False, f"external_http_{resp.status}"
-    except urllib.error.
+    except urllib.error.HTTPError as exc:
+        return False, f"external_http_{exc.code}"
+    except Exception as exc:
+        return False, f"external_error:{exc}"
+
+async def deliver_event(
+        target_url: Optional[str],
+        api_key: Optional[str],
+        event_
+)
