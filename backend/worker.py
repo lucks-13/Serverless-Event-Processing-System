@@ -74,7 +74,10 @@ async def worker_loop() -> None:
                 persist(record)
                 await asyncio.sleep(0.2 * attempt)
             else:
-                
+                record.status = "failed_dlq"
+                store.in_flight_ids.discard(record.event_id)
+                byok_secrets.pop(record.event_id, None)
+                store.dlq.append(record)
 
 
     store.events[record.event_id] = record
