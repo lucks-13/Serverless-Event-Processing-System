@@ -76,4 +76,8 @@ def test_ingest_duplicate_dlq_and_replay():
 
 def test_demo_seed_and_alq_clear():
     async def run():
-        
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                seed_res = 
