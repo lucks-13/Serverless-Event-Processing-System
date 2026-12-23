@@ -80,4 +80,6 @@ def test_demo_seed_and_alq_clear():
         try:
             transport = ASGITransport(app = app)
             async with AsyncClient(transport = transport, base_url = "http://test") as client:
-                seed_res = 
+                seed_res = await client.post("/demo/seed")
+                assert seed_res.status_code == 202
+                assert seed_res.json()["duplicate_demo"] == "duplicate"
