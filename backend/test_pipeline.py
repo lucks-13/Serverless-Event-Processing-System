@@ -34,5 +34,12 @@ async def test_ingest_duplicate_dlq_and_reply():
             )
             await asyncio.sleep(1.2)
             dlq = (await client.get("/dlq")).json()
-            assert len()
+            assert len(dlq) == 1
             assert dlq[0]["event_id"] == "evt-fail"
+
+            replay = await client.post("/dlq/evt-fail/replay")
+            assert replay.status_code == 200
+            await asyncio.sleep(0.35)
+            assert (await client.get("/dlq")).json() == []
+    finally:
+        worker_task.cancel()
