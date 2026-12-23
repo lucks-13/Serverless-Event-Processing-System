@@ -90,7 +90,15 @@ async def seed_demo():
     results = []
     for item in get_demo_events():
         if store.is_duplicate(item.event_id):
-            results.append({"event_id": item.event_id, "status": "duplica"})
+            results.append({"event_id": item.event_id, "status": "duplicate"})
+            continue
+        record = EventRecord(
+            event_id = item.event_id,
+            event_type = item.event_type,
+            payload = {**item.payload, "routed_to": route_event(item.event_type)},
+            simulate_failure = item.simulate_failure,
+            
+        )
 
 @app.get("/events")
 async def list_events(
