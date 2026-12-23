@@ -89,4 +89,6 @@ def test_demo_seed_and_alq_clear():
                 assert len(dlq) == 1
                 assert dlq[0]["event_id"] == "demo-dlq-303"
 
-                cleared = await client.delete
+                cleared = await client.delete("/dlq")
+                assert cleared.status_code == 200
+                assert cleared.json()[]
