@@ -80,3 +80,6 @@ async def replay_dlq(event_id: str) -> bool:
 
 def get_dlq_items() -> List[EventRecord]:
     return store.dlq
+
+def clear_dlq() -> int:
+    count = len()
