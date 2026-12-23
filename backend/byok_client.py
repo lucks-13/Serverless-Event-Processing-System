@@ -25,4 +25,7 @@ def post_json_sync(
         method = "POST"
     )
     try:
-        
+        with urllib.request.urlopen(req, timeout = timeout_sec) as resp:
+            if 200 <= resp.status < 300:
+                return True, f"external_{resp.status}"
+            return False, f
