@@ -33,8 +33,9 @@ def save_event_row(event_id: str, event_type: str, status: str, attempts: int, r
             (event_id, event_type, status, attempts, json.dumps(record)),
         )
 
-def load_event_row() -> List[Dict[str, Any]]:
+def load_event_rows() -> List[Dict[str, Any]]:
     if not DB_PATH.exists():
         return []
     with sqlite3.connect(DB_PATH) as conn:
-        rows = conn.execute("SELECT record_")
+        rows = conn.execute("SELECT record_json FROM events").fetchall()
+    return [json.loads(row[0]) for row in rows]
