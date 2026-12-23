@@ -13,7 +13,11 @@ from worker import enqueue_event, get_dlq_items, replay_dlq, route_event, worker
 def hydrate_from_db() -> None:
     db.init_db()
     for row in db.load_event_rows():
-        record
+        record = EventRecord(**row)
+        store.events[record.event_id] = record
+        if record.status == "porcessed":
+            store.processed_ids.add(record.event_id)
+        elif record.status
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
