@@ -11,8 +11,13 @@ def get_demo_events() -> List[EventIn]:
             event_type = "order.created",
             payload = {"order_id": "ORD-101", "amount": 129.0, "currency" : "USD"},
         ),
-     EventIn(
-         event_id = "demo-iot-202",
-         event_type =
-     )   
+        EventIn(
+            event_id = "demo-iot-202",
+            event_type = "iot.temperature",
+            payload = {"device_id" : "sensor-blr-02", "celsius": 31.4}
+        ),
+        EventIn(
+        event_id = "demo-dlq-303",
+
+     )
     ]
