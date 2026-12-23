@@ -85,7 +85,12 @@ async def ingest_event(payload: EventIn):
     await enqueue_event(record, api_key = payload.api_key)
     return {"status": "queued", "event_id": record.event_id, "record": record}
 
-@app.post
+@app.post("/demo/seed", status_code = 202)
+async def seed_demo():
+    results = []
+    for item in get_demo_events():
+        if store.is_duplicate(item.event_id):
+            results.append({"event_id": item.event_id, "status": "duplica"})
 
 @app.get("/events")
 async def list_events(
