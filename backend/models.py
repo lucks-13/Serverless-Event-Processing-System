@@ -7,12 +7,16 @@ class EventIn(BaseModel):
     event_type: str
     payload: Dict[str, Any] = Field(default_factory = dict)
     simulate_failure: bool = False
+    target_url: Optional[str] = None
+    api_key: Optional[str] = None
 
 class EventRecord(BaseModel):
     event_id: str
     event_type: str
     payload: Dict[str, Any]
     simulate_failure: bool = False
+    target_url: Optional[str] = None
+    has_byok: 
     status: str = "queued"
     attempts: int = 0
     error_message: Optional[str] = None
