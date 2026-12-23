@@ -54,7 +54,13 @@ export default function DashboardPage() {
             fetch(`${base}/events${q}`),
             fetch(`${base}/dlq`)
         ]);
-        
-    }
+        if (!mRes.ok || !eRes.ok || !dRes.ok) {
+            setNotice("Backend returned an error");
+            return;
+        }
+        setMetrics(await mRes.json());
+        setEvents(await eRes.json());
+        setDlq(await dRes.json());
+    } 
   })
 }
