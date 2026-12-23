@@ -11,5 +11,9 @@ def post_json_sync(
         timeout_sec: float = 4.0,
 ) -> Tuple[bool, str]:
     headers = {
-        "Conten"
+        "Content-Type": "application/json",
+        "User-Agent": "EventProcessor-BYOK/1.0"
     }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+        headers["X-AP"]
