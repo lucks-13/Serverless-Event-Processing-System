@@ -81,8 +81,11 @@ async def ingest_event(payload: EventIn):
         target_url = payload.target_url,
         has_byok = bool(payload.api_key)
     )
-    record.payload = {**record.payload, "routed_to": route_event(rec)}
+    record.payload = {**record.payload, "routed_to": route_event(record.event_type)}
+    await enqueue_event(record, api_key = payload.api_key)
+    return {"status": "queued", "event_id": record.event_id, "record": record}
 
+@app.post
 
 @app.get("/events")
 async def list_events(
