@@ -70,4 +70,6 @@ export default function DashboardPage() {
     refresh();
   }, [refresh]);
 
-  async 
+  async function sendEvent(forceId?: string) {
+    let parsed
+  }
