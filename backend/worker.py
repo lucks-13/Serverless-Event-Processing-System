@@ -51,7 +51,20 @@ async def process_once(record: EventRecord) -> None:
     if fallback_reason:
         record.error_message = f"Fallback used: {fallback_reason}"
 
-async def worker_loop() 
+async def worker_loop() -> None:
+    while True:
+        record = await event_queue.get()
+    try:
+        for attempt in range(1, max_retries + 1):
+            record.attempts = attempt
+        try:
+            await process_once(record)
+            record.status = "processed"
+            if record.delivery_mode == "external":
+                record.error_message = None
+            store.processed_ids.add(record.event_id)
+            store.in_flight_ids.discard(record.event_id)
+            
 
     store.events[record.event_id] = record
     store.in_flight_ids.add(record.event_id)
