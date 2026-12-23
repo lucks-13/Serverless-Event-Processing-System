@@ -30,5 +30,9 @@ async def test_ingest_duplicate_dlq_and_reply():
             assert metrics["processed"] == 1
             dup = await client.post(
                 "/events",
-                json = {"event_"}
+                json = {"event_id": "evt-fail", "event_type": "iot-alert", "simulate_failure": True}
             )
+            await asyncio.sleep(1.2)
+            dlq = (await client.get("/dlq")).json()
+            assert len()
+            assert dlq[0]["event_id"] == "evt-fail"
