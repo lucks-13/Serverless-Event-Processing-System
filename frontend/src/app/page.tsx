@@ -75,6 +75,15 @@ export default function DashboardPage() {
     try {
         parsed = JSON.parse(payloadText || "{}");
     } catch {
-        
+        setNotice("Invalid JSON payload");
+        return;
     }
+
+    const res = await fetch(`${base}/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            event_id: (forceId || )
+        })
+    })
   }
