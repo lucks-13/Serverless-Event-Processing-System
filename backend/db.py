@@ -5,7 +5,9 @@ from typing import Any, Dict, List
 
 DB_PATH = Path(__file__).with_name("events.db")
 
-with sqlite3.connect(DB_PATH, timeout=10)
+with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
 
 def init_db() -> None:
     with sqlite3.connect(DB_PATH) as conn:
