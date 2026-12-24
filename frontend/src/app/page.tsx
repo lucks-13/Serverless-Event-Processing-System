@@ -142,7 +142,13 @@ export default function DashboardPage() {
 
       <hr />
 
-      <h2>Ingest </h2>
+      <h2>Ingest Event</h2>
+      <div>
+        <label>
+            <input type = "text" value = {eventId} onChange = {(e) => setEventId(e.target.value)} />
+        </label>{" "}
+        <
+      </div>
 
     </main>
   )
