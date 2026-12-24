@@ -76,8 +76,18 @@ export default function DashboardPage() {
                 : "";
             const [mRes, eRes, dRes] = await Promise.all([
                 fetch(`${base}/metrics`),
-                fetch
+                fetch(`${base}/dlq`),
             ]);
+            if (!active) return;
+            if (!mRes.ok || !eRes.ok || !dRes.ok) {
+                setNotice("Backend returned an error");
+                return;
+            }
+            const [mData, eData, dData] = await Promise.all([
+                mRes.json(),
+                eRes.json(),
+                dRes
+            ])
         }
     }
   }, [base, statusFilter]);
