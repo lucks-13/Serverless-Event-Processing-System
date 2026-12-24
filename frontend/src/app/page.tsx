@@ -184,12 +184,21 @@ export default function DashboardPage() {
       <button type = "button" onClick = {clearDlq}>Purge DLQ</button>
       {dlq.length === 0 ? (
         <p>No failed events in DLQ.</p>
-    ) : (
+      ) : (
         <ul>
-            {}
+          {dlq.map((item) => (
+            <li key = {item.event_id}>
+              {item.event_id} ({item.error_message || "failed"}){" "}
+              <button type = "button" onClick = {() => replayItem(item.event_id)}>Replay</button>
+            </li>
+          ))}
         </ul>
-    )
-}
+      )}
+
+      <hr />
+
+      
+
 
     </main>
   )
