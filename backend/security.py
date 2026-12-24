@@ -18,4 +18,9 @@ def validate_target_url(target_url: Optional[str]) -> Optional[str]:
     if not target_url:
         return None
     parsed = urlparse(target_url.strip())
-    if 
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("target_url must use http or https with a valid host")
+    if allow_private_targets():
+        return target_url.strip()
+    host = parsed.hostname.lower()
+    if host in ()
