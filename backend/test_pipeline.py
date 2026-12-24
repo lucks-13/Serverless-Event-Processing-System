@@ -107,5 +107,9 @@ def test_auth(monkeypatch):
         monkeypatch.delenv("ADMIN_TOKEN", raising=False)
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport)
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                missing_cfg = await client.post("/demo/seed")
+                assert missing_cfg.status_code == 503
+                monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
+                unauthorized = await client.post("/")
