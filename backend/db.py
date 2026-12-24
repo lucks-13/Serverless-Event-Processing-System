@@ -69,3 +69,16 @@ def record_audit(
 ) -> None:
     init_db()
     ts = datetime.now(timezone.utc).isoformat()
+    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
+        conn.execute(
+            """
+            INSERT INTO audit_log (action, actor_mode, target_id, detail, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (action, actor_mode, target_id, detail, ts),
+        )
+
+def list_audit_rows(limit: int = 50) -> List[Dict[str, Any]]:
+    if not DB_PATH.exists():
+        return []
+    with sqlite3.connect(D)
