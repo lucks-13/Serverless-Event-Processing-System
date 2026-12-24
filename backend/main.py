@@ -40,13 +40,15 @@ origins = get_cors_origins()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_credentials=origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "byok_supported": True, "fallback_mode": "simulated"}
+    mode = get_app_mode()
+    return {"status": "ok", "mode": mode, "byok_supported": True, "auth_required": mode == "internal", "fallback_mode": "simulated"}
 
 @app.post("/events", status_code=202)
 async def ingest_event(payload: EventIn):
@@ -69,7 +71,7 @@ async def ingest_event(payload: EventIn):
     await enqueue_event(record, api_key=payload.api_key)
     return {"status": "queued", "event_id": record.event_id, "record": record}
 
-@app.post("/demo/seed", status_code=202)
+@app.post("/demo/seed", status_code=202, dependencies=[Depends(require_admin_token)])
 async def seed_demo():
     results = []
     for item in get_demo_events():

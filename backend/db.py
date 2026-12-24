@@ -5,6 +5,8 @@ from typing import Any, Dict, List
 
 DB_PATH = Path(__file__).with_name("events.db")
 
+with sqlite3.connect(DB_PATH, timeout=10)
+
 def init_db() -> None:
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
