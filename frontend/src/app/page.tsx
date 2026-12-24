@@ -1,69 +1,237 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback, useEffect, useState } from "react";
+
+type EventRecord = {
+  event_id: string;
+  event_type: string;
+  status: string;
+  attempts: number;
+  has_byok: boolean;
+  delivery_mode: string;
+  target_url?: string | null;
+  error_message?: string | null;
+  payload: Record<string, unknown>;
+};
+
+type Metrics = {
+  total_events: number;
+  processed: number;
+  retrying: number;
+  queued: number;
+  failed_dlq: number;
+  dlq_size: number;
+  in_flight: number;
+  unique_processed_ids: number;
+  avg_attempts: number;
+};
+
+const DEFAULT_API =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
+export default function DashboardPage() {
+  const [apiUrl, setApiUrl] = useState(DEFAULT_API);
+  const [eventId, setEventId] = useState("evt-100");
+  const [eventType, setEventType] = useState("order.created");
+  const [payloadText, setPayloadText] = useState('{"amount": 49}');
+  const [targetUrl, setTargetUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [simulateFailure, setSimulateFailure] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [dlq, setDlq] = useState<EventRecord[]>([]);
+  const [notice, setNotice] = useState("");
+
+  const base = apiUrl.replace(/\/+$/, "");
+
+  const refresh = useCallback(async () => {
+    try {
+      const q = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+      const [mRes, eRes, dRes] = await Promise.all([
+        fetch(`${base}/metrics`),
+        fetch(`${base}/events${q}`),
+        fetch(`${base}/dlq`),
+      ]);
+      if (!mRes.ok || !eRes.ok || !dRes.ok) {
+        setNotice("Backend returned an error");
+        return;
+      }
+      setMetrics(await mRes.json());
+      setEvents(await eRes.json());
+      setDlq(await dRes.json());
+    } catch {
+      setNotice("Backend unreachable");
+    }
+  }, [base, statusFilter]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  async function sendEvent(forceId?: string) {
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(payloadText || "{}");
+    } catch {
+      setNotice("Invalid JSON payload");
+      return;
+    }
+
+    const res = await fetch(`${base}/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_id: (forceId || eventId).trim(),
+        event_type: eventType.trim() || "order.created",
+        payload: parsed,
+        simulate_failure: simulateFailure,
+        target_url: targetUrl.trim() || null,
+        api_key: apiKey.trim() || null,
+      }),
+    });
+    const data = await res.json();
+    setNotice(`POST /events -> ${data.status}`);
+    setTimeout(refresh, 400);
+    setTimeout(refresh, 1400);
+  }
+
+  async function seedDemo() {
+    const res = await fetch(`${base}/demo/seed`, { method: "POST" });
+    const data = await res.json();
+    setNotice(`Demo seeded (dup: ${data.duplicate_demo})`);
+    setTimeout(refresh, 400);
+    setTimeout(refresh, 1500);
+  }
+
+  async function replayItem(id: string) {
+    const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
+      method: "POST",
+    });
+    setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
+    setTimeout(refresh, 700);
+  }
+
+  async function clearDlq() {
+    const res = await fetch(`${base}/dlq`, { method: "DELETE" });
+    const data = await res.json();
+    setNotice(`Cleared ${data.removed_count} DLQ items`);
+    refresh();
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main>
+        <h1>Serverless Event Processing System</h1>
+
+        <div>
+        <label>
+          Backend URL : {" "}
+          <input type = "text" value = {apiUrl} onChange = {(e) => setApiUrl(e.target.value)} />
+        </label>{" "}
+        <button type = "button" onClick = {refresh}>Refresh</button>{" "}
+        <button type = "button" onClick = {seedDemo}>Seed Demo</button>
+      </div>
+
+      {notice && <p>{notice}</p>}
+
+      <hr />
+
+      <h2>Metrics</h2>
+      <pre>{JSON.stringify(metrics ?? {}, null, 2)}</pre>
+
+      <hr />
+
+      <h2>Ingest Event</h2>
+      <div>
+        <label>
+          event_id:{" "}
+          <input type = "text" value = {eventId} onChange = {(e) => setEventId(e.target.value)} />
+        </label>{" "}
+        <label>
+          event_type:{" "}
+          <input type = "text" value = {eventType} onChange={(e) => setEventType(e.target.value)} />
+        </label>{" "}
+        <label>
+          <input type = "checkbox" checked = {simulateFailure} onChange = {(e) => setSimulateFailure(e.target.checked)} />{" "}
+          simulate_failure
+        </label>
+      </div>
+      <div>
+        <textarea rows = {3} cols = {50} value = {payloadText} onChange = {(e) => setPayloadText(e.target.value)} />
+      </div>
+
+      <h3>BYOK Target</h3>
+      <div>
+        <label>
+          target_url:{" "}
+          <input type = "text" value = {targetUrl} onChange = {(e) => setTargetUrl(e.target.value)} placeholder = "https://example.com/webhooks/events" />
+        </label>{" "}
+        <label>
+          api_key:{" "}
+          <input type = "password" value = {apiKey} onChange = {(e) => setApiKey(e.target.value)} />
+        </label>
+      </div>
+
+      <div>
+        <button type = "button" onClick = {() => sendEvent()}>Send Event</button>{" "}
+        <button type = "button" onClick = {() => sendEvent(eventId)}>Send Duplicate</button>
+      </div>
+
+      <hr />
+
+      <h2>Dead Letter Queue ({dlq.length})</h2>
+      <button type = "button" onClick = {clearDlq}>Purge DLQ</button>
+      {dlq.length === 0 ? (
+        <p>No failed events in DLQ.</p>
+      ) : (
+        <ul>
+          {dlq.map((item) => (
+            <li key = {item.event_id}>
+              {item.event_id} ({item.error_message || "failed"}){" "}
+              <button type = "button" onClick = {() => replayItem(item.event_id)}>Replay</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <hr />
+
+      <h2>Events ({events.length})</h2>
+      <label>
+        Status filter:{" "}
+        <select value = {statusFilter} onChange = {(e) => setStatusFilter(e.target.value)}>
+          <option value = "">All</option>
+          <option value = "queued">queued</option>
+          <option value = "retrying">retrying</option>
+          <option value = "processed">processed</option>
+          <option value = "failed_dlq">failed_dlq</option>
+        </select>
+      </label>
+      <table border = {1} cellPadding = {4}>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Mode</th>
+            <th>BYOK</th>
+            <th>Attempts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.map((ev) => (
+            <tr key = {ev.event_id}>
+              <td>{ev.event_id}</td>
+              <td>{ev.event_type}</td>
+              <td>{ev.status}</td>
+              <td>{ev.delivery_mode}</td>
+              <td>{ev.has_byok ? "yes" : "no"}</td>
+              <td>{ev.attempts}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </main>
   );
 }
