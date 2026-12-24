@@ -112,4 +112,13 @@ def test_auth(monkeypatch):
                 missing_cfg = await client.post("/demo/seed")
                 assert missing_cfg.status_code == 503
                 monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
-                unauthorized = await client.post("/")
+                unauthorized = await client.post("/demo/seed")
+                assert unauthorized.status_code == 401
+                blocked_url = await client.post(
+                    "/events",
+                    json = {
+                        "event_id" : "evt-ssrf",
+                        "event_type" : "order.created",
+                        ""
+                    }
+                )
