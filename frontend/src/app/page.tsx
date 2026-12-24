@@ -214,8 +214,8 @@ export default function DashboardPage() {
           <input type = "text" value = {apiUrl} onChange = {(e) => setApiUrl(e.target.value)} />
         </label>{" "}
         <label>
-            Admin Token : {" "}
-            <input type="password" value={adminToken} onChange={(e) => }
+          Admin Token :{" "}
+          <input type = "password" value = {adminToken} onChange = {(e) => setAdminToken(e.target.value)} placeholder = "internal mode only" />
         </label>{" "}
         <button type = "button" onClick = {() => void refresh()}>Refresh</button>{" "}
         <button type = "button" onClick = {() => void seedDemo()}>Seed Demo</button>
