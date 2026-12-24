@@ -54,6 +54,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def metrics_middleware(request: Request, call_next):
+    global REQUEST_COUNT, REQUEST_ERRORS, REQUEST_DURATION_SUM_SEC
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        REQ
+
 @app.get("/health")
 async def health():
     mode = get_app_mode()
