@@ -81,4 +81,24 @@ def record_audit(
 def list_audit_rows(limit: int = 50) -> List[Dict[str, Any]]:
     if not DB_PATH.exists():
         return []
-    with sqlite3.connect(D)
+    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
+        rows = conn.execute(
+            """
+            SELECT id, action, actor_mode, target_id, detail, created_at
+            FROM audit_log
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    return [
+        {
+            "id": r[0],
+            "action": r[1],
+            "actor_mode": r[2],
+            "target_id": r[3],
+            "detail": r[4],
+            "created_at": r[5]
+        }
+        for r in rows
+    ]
