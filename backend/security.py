@@ -23,4 +23,9 @@ def validate_target_url(target_url: Optional[str]) -> Optional[str]:
     if allow_private_targets():
         return target_url.strip()
     host = parsed.hostname.lower()
-    if host in ()
+    if host in ("localhost", "metadata.google.internal"):
+        raise ValueError("Blocked internal / metadata target_url in internal mode")
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror as exc:
+        raise Val
