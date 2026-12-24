@@ -208,7 +208,21 @@ export default function DashboardPage() {
           <option value = "failed_dlq">failed_dlq</option>
         </select>
       </label>
-      <table border = 
+      <table border = {1} cellPadding = {4}>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Mode</th>
+                <th>BYOK</th>
+                <th>Attempts</th>
+            </tr>
+        </thead>
+        <tbody>
+            
+        </tbody>
+      </table>
 
     </main>
   )
