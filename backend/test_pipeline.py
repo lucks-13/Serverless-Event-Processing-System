@@ -119,6 +119,16 @@ def test_auth(monkeypatch):
                     json = {
                         "event_id" : "evt-ssrf",
                         "event_type" : "order.created",
-                        ""
+                        "target_url" : "http://127.0.0.1:8000/hook"
                     }
                 )
+                assert blocked_url.status_code == 422
+
+                authorized = await client.post(
+                    "/demo/seed",
+                    headers = {"X-Admin-Token" : "ops-secret"}
+                )
+                assert authorized.status_code == 202
+        finally:
+            worker_task.cancel()
+    asyncio.run(run())
