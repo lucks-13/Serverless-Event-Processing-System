@@ -179,7 +179,17 @@ export default function DashboardPage() {
       </div>
 
       <hr />
-      
+
+      <h2>Dead Letter Queue ({dlq.length})</h2>
+      <button type = "button" onClick = {clearDlq}>Purge DLQ</button>
+      {dlq.length === 0 ? (
+        <p>No failed events in DLQ.</p>
+    ) : (
+        <ul>
+            {}
+        </ul>
+    )
+}
 
     </main>
   )
