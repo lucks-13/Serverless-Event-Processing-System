@@ -73,23 +73,23 @@ export default function DashboardPage() {
   async function sendEvent(forceId?: string) {
     let parsed: Record<string, unknown> = {};
     try {
-        parsed = JSON.parse(payloadText || "{}");
+      parsed = JSON.parse(payloadText || "{}");
     } catch {
-        setNotice("Invalid JSON payload");
-        return;
+      setNotice("Invalid JSON payload");
+      return;
     }
 
     const res = await fetch(`${base}/events`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            event_id: (forceId || eventId).trim(),
-            event_type: eventType.trim() || "order.created",
-            payload: parsed,
-            simulate_failure: simulateFailure,
-            target_url: targetUrl.trim() || null,
-            api_key: apiKey.trim() || null
-        }),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_id: (forceId || eventId).trim(),
+        event_type: eventType.trim() || "order.created",
+        payload: parsed,
+        simulate_failure: simulateFailure,
+        target_url: targetUrl.trim() || null,
+        api_key: apiKey.trim() || null,
+      }),
     });
     const data = await res.json();
     setNotice(`POST /events -> ${data.status}`);
@@ -98,11 +98,37 @@ export default function DashboardPage() {
   }
 
   async function seedDemo() {
-    const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
-        method: "POST"
-    });
-    setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
-    setTimeout();
+    const res = await fetch(`${base}/demo/seed`, { method: "POST" });
+    const data = await res.json();
+    setNotice(`Demo seeded (dup: ${data.duplicate_demo})`);
+    setTimeout(refresh, 400);
+    setTimeout(refresh, 1500);
   }
 
-  
+  async function replayItem(id: string) {
+    const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
+      method: "POST",
+    });
+    setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
+    setTimeout(refresh, 700);
+  }
+
+  async function clearDlq() {
+    const res = await fetch(`${base}/dlq`, { method: "DELETE" });
+    const data = await res.json();
+    setNotice(`Cleared ${data.removed_count} DLQ items`);
+    refresh();
+  }
+
+  return (
+    <main>
+        <h1>Serverless Event Processing System</h1>
+
+        <div>
+            <label>
+                Backend URL : {" "}
+                
+            </label>
+        </div>
+    </main>
+  )
