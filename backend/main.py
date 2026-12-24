@@ -60,14 +60,17 @@ async def ingest_event(payload: EventIn):
             "record": existing,
         }
 
-    
+    try:
+        safe_target_url = validate_target_url(payload.target_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     record = EventRecord(
         event_id=payload.event_id,
         event_type=payload.event_type,
         payload={**payload.payload, "routed_to": route_event(payload.event_type)},
         simulate_failure=payload.simulate_failure,
-        target_url=payload.target_url,
+        target_url=safe_target_url,
         has_byok=bool(payload.api_key)
     )
     await enqueue_event(record, api_key=payload.api_key)
@@ -110,14 +113,14 @@ async def list_events(
 async def list_dlq():
     return get_dlq_items()
 
-@app.post("/dlq/{event_id}/replay")
+@app.post("/dlq/{event_id}/replay", dependencies=[Depends(require_admin_token)])
 async def replay_dlq_event(event_id: str):
     ok = await replay_dlq(event_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
     return {"status": "requeued", "event_id": event_id}
 
-@app.delete("/dlq")
+@app.delete("/dlq", dep)
 async def purge_dlq():
     removed = clear_dlq()
     return {"status": "cleared", "removed_count": removed}
