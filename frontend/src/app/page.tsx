@@ -153,8 +153,12 @@ export default function DashboardPage() {
           <input type = "text" value = {eventType} onChange={(e) => setEventType(e.target.value)} />
         </label>{" "}
         <label>
-            <input type = "checkbox" checked = {simulateFailure} onChange = {(e) => setSimulateFailure()}
+          <input type = "checkbox" checked = {simulateFailure} onChange = {(e) => setSimulateFailure(e.target.checked)} />{" "}
+          simulate_failure
         </label>
+      </div>
+      <div>
+        <textarea rows = {3} cols = {50} value = {payloadText} onChange = {(e) => setPayloadText(e.target)}
       </div>
 
     </main>
