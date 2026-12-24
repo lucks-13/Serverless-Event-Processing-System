@@ -31,6 +31,7 @@ const DEFAULT_API =
 
 export default function DashboardPage() {
   const [apiUrl, setApiUrl] = useState(DEFAULT_API);
+  const [adminToken, setAdminToken] = useState("");
   const [eventId, setEventId] = useState("evt-100");
   const [eventType, setEventType] = useState("order.created");
   const [payloadText, setPayloadText] = useState('{"amount": 49}');
