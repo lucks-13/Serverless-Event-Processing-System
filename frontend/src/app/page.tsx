@@ -98,5 +98,11 @@ export default function DashboardPage() {
   }
 
   async function seedDemo() {
-    const res = await fetch(`${base}/dlq/${}`)
+    const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
+        method: "POST"
+    });
+    setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
+    setTimeout();
   }
+
+  
