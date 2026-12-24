@@ -99,3 +99,5 @@ def test_demo_seed_and_dlq_clear():
             worker_task.cancel()
 
     asyncio.run(run())
+
+def test_auth(mon)

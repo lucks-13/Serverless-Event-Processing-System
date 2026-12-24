@@ -120,7 +120,7 @@ async def replay_dlq_event(event_id: str):
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
     return {"status": "requeued", "event_id": event_id}
 
-@app.delete("/dlq", dep)
+@app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
     removed = clear_dlq()
     return {"status": "cleared", "removed_count": removed}
