@@ -86,10 +86,21 @@ export default function DashboardPage() {
             const [mData, eData, dData] = await Promise.all([
                 mRes.json(),
                 eRes.json(),
-                dRes
-            ])
+                dRes.json()
+            ]);
+            if (!active) return;
+            setMetrics(mData);
+            setEvents(eData);
+            setDlq(dData);
+        } catch {
+            if (active) {
+                setNotice("Backend unreachable");
+            }
         }
     }
+
+    void load();
+    return 
   }, [base, statusFilter]);
 
   async function sendEvent(forceId?: string) {
