@@ -47,6 +47,11 @@ export default function DashboardPage() {
 
   const base = apiUrl.replace(/\/+$/, "");
 
+  function adminHeaders(): HeadersInit {
+    const token = adminToken.trim();
+    return token ? { "X-Admin-Token": token } : {};
+  }
+
   const refresh = useCallback(async () => {
     try {
       const q = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
@@ -151,7 +156,10 @@ export default function DashboardPage() {
 
   async function seedDemo() {
     try {
-      const res = await fetch(`${base}/demo/seed`, { method: "POST" });
+      const res = await fetch(`${base}/demo/seed`, {
+        method: "POST",
+        headers: adminHeaders(),
+      });
       if (!res.ok) {
         setNotice(`Demo seed failed (${res.status})`);
         return;
