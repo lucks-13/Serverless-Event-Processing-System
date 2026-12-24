@@ -88,7 +88,8 @@ export default function DashboardPage() {
             payload: parsed,
             simulate_failure: simulateFailure,
             target_url: targetUrl.trim() || null,
-            a
-        })
-    })
+            api_key: apiKey.trim() || null
+        }),
+    });
+    const data = await res.json():
   }
