@@ -58,9 +58,15 @@ export default function DashboardPage() {
         setNotice("Backend returned an error");
         return;
       }
-      setMetrics(await mRes.json());
-      setEvents(await eRes.json());
-      setDlq(await dRes.json());
+      const [mData, eData, dData] = await Promise.all([
+        mRes.json(),
+        eRes.json(),
+        dRes.json(),
+      ]);
+      setMetrics(mData);
+      setEvents(eData);
+      setDlq(dData);
+      setNotice("");
     } catch {
       setNotice("Backend unreachable");
     }
@@ -93,6 +99,7 @@ export default function DashboardPage() {
         setMetrics(mData);
         setEvents(eData);
         setDlq(dData);
+        setNotice("");
       } catch {
         if (active) {
           setNotice("Backend unreachable");
@@ -115,45 +122,73 @@ export default function DashboardPage() {
       return;
     }
 
-    const res = await fetch(`${base}/events`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        event_id: (forceId || eventId).trim(),
-        event_type: eventType.trim() || "order.created",
-        payload: parsed,
-        simulate_failure: simulateFailure,
-        target_url: targetUrl.trim() || null,
-        api_key: apiKey.trim() || null,
-      }),
-    });
-    const data = await res.json();
-    setNotice(`POST /events -> ${data.status}`);
-    setTimeout(refresh, 400);
-    setTimeout(refresh, 1400);
+    try {
+      const res = await fetch(`${base}/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event_id: (forceId || eventId).trim(),
+          event_type: eventType.trim() || "order.created",
+          payload: parsed,
+          simulate_failure: simulateFailure,
+          target_url: targetUrl.trim() || null,
+          api_key: apiKey.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        setNotice(`POST /events failed (${res.status})`);
+        return;
+      }
+      const data = await res.json();
+      setNotice(`POST /events -> ${data.status}`);
+      setTimeout(() => void refresh(), 400);
+      setTimeout(() => void refresh(), 1400);
+    } catch {
+      setNotice("Backend unreachable");
+    }
   }
 
   async function seedDemo() {
-    const res = await fetch(`${base}/demo/seed`, { method: "POST" });
-    const data = await res.json();
-    setNotice(`Demo seeded (dup: ${data.duplicate_demo})`);
-    setTimeout(refresh, 400);
-    setTimeout(refresh, 1500);
+    try {
+      const res = await fetch(`${base}/demo/seed`, { method: "POST" });
+      if (!res.ok) {
+        setNotice(`Demo seed failed (${res.status})`);
+        return;
+      }
+      const data = await res.json();
+      setNotice(`Demo seeded (dup: ${data.duplicate_demo})`);
+      setTimeout(() => void refresh(), 400);
+      setTimeout(() => void refresh(), 1500);
+    } catch {
+      setNotice("Backend unreachable");
+    }
   }
 
   async function replayItem(id: string) {
-    const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
-      method: "POST",
-    });
-    setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
-    setTimeout(refresh, 700);
+    try {
+      const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
+        method: "POST",
+      });
+      setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
+      setTimeout(() => void refresh(), 700);
+    } catch {
+      setNotice("Backend unreachable");
+    }
   }
 
   async function clearDlq() {
-    const res = await fetch(`${base}/dlq`, { method: "DELETE" });
-    const data = await res.json();
-    setNotice(`Cleared ${data.removed_count} DLQ items`);
-    refresh();
+    try {
+      const res = await fetch(`${base}/dlq`, { method: "DELETE" });
+      if (!res.ok) {
+        setNotice(`Purge DLQ failed (${res.status})`);
+        return;
+      }
+      const data = await res.json();
+      setNotice(`Cleared ${data.removed_count} DLQ items`);
+      void refresh();
+    } catch {
+      setNotice("Backend unreachable");
+    }
   }
 
   return (
@@ -165,8 +200,8 @@ export default function DashboardPage() {
           Backend URL : {" "}
           <input type = "text" value = {apiUrl} onChange = {(e) => setApiUrl(e.target.value)} />
         </label>{" "}
-        <button type = "button" onClick = {refresh}>Refresh</button>{" "}
-        <button type = "button" onClick = {seedDemo}>Seed Demo</button>
+        <button type = "button" onClick = {() => void refresh()}>Refresh</button>{" "}
+        <button type = "button" onClick = {() => void seedDemo()}>Seed Demo</button>
       </div>
 
       {notice && <p>{notice}</p>}
@@ -210,14 +245,14 @@ export default function DashboardPage() {
       </div>
 
       <div>
-        <button type = "button" onClick = {() => sendEvent()}>Send Event</button>{" "}
-        <button type = "button" onClick = {() => sendEvent(eventId)}>Send Duplicate</button>
+        <button type = "button" onClick = {() => void sendEvent()}>Send Event</button>{" "}
+        <button type = "button" onClick = {() => void sendEvent(eventId)}>Send Duplicate</button>
       </div>
 
       <hr />
 
       <h2>Dead Letter Queue ({dlq.length})</h2>
-      <button type = "button" onClick = {clearDlq}>Purge DLQ</button>
+      <button type = "button" onClick = {() => void clearDlq()}>Purge DLQ</button>
       {dlq.length === 0 ? (
         <p>No failed events in DLQ.</p>
       ) : (
@@ -225,7 +260,7 @@ export default function DashboardPage() {
           {dlq.map((item) => (
             <li key = {item.event_id}>
               {item.event_id} ({item.error_message || "failed"}){" "}
-              <button type = "button" onClick = {() => replayItem(item.event_id)}>Replay</button>
+              <button type = "button" onClick = {() => void replayItem(item.event_id)}>Replay</button>
             </li>
           ))}
         </ul>
