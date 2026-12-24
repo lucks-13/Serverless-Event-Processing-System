@@ -158,7 +158,15 @@ export default function DashboardPage() {
         </label>
       </div>
       <div>
-        <textarea rows = {3} cols = {50} value = {payloadText} onChange = {(e) => setPayloadText(e.target)}
+        <textarea rows = {3} cols = {50} value = {payloadText} onChange = {(e) => setPayloadText(e.target.value)} />
+      </div>
+
+      <h3>BYOK Target</h3>
+      <div>
+        <label>
+            target_url:{" "}
+            <input type = "text" value = ""
+        </label>
       </div>
 
     </main>
