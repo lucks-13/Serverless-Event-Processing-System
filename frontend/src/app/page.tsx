@@ -87,7 +87,8 @@ export default function DashboardPage() {
             event_type: eventType.trim() || "order.created",
             payload: parsed,
             simulate_failure: simulateFailure,
-            target_url: 
+            target_url: targetUrl.trim() || null,
+            a
         })
     })
   }
