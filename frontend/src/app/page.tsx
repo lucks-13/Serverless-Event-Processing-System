@@ -97,4 +97,6 @@ export default function DashboardPage() {
     setTimeout(refresh, 1400);
   }
 
-  as
+  async function seedDemo() {
+    const res = await fetch(`${base}/dlq/${}`)
+  }
