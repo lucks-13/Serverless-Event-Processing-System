@@ -91,5 +91,10 @@ export default function DashboardPage() {
             api_key: apiKey.trim() || null
         }),
     });
-    const data = await res.json():
+    const data = await res.json();
+    setNotice(`POST /events -> ${data.status}`);
+    setTimeout(refresh, 400);
+    setTimeout(refresh, 1400);
   }
+
+  as
