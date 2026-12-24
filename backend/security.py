@@ -14,4 +14,8 @@ def require_admin_token(x_admin_token: Optional[str] = Header(default = None)) -
     if x_admin_token != excepted:
         raise HTTPException(status_code = 401, detail = "Invalid or missing X-Admin-Token")
 
-def validate_
+def validate_target_url(target_url: Optional[str]) -> Optional[str]:
+    if not target_url:
+        return None
+    parsed = urlparse(target_url.strip())
+    if 
