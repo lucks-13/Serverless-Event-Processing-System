@@ -125,10 +125,13 @@ export default function DashboardPage() {
         <h1>Serverless Event Processing System</h1>
 
         <div>
-            <label>
-                Backend URL : {" "}
-                <input type = "text" value = {apiUrl} onChange = 
-            </label>
-        </div>
+        <label>
+          Backend URL : {" "}
+          <input type = "text" value = {apiUrl} onChange = {(e) => setApiUrl(e.target.value)} />
+        </label>{" "}
+        <button type = "button" onClick = {refresh}>Refresh</button>{" "}
+        <button type = "button" onClick = {seedDemo}>Seed Demo</button>
+      </div>
+      
     </main>
   )
