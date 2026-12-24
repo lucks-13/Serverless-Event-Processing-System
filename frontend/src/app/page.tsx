@@ -67,8 +67,20 @@ export default function DashboardPage() {
   }, [base, statusFilter]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let active = true;
+
+    async function load() {
+        try {
+            const q = statusFilter
+                ? `?status=${encodeURIComponent(statusFilter)}`
+                : "";
+            const [mRes, eRes, dRes] = await Promise.all([
+                fetch(`${base}/metrics`),
+                fetch
+            ]);
+        }
+    }
+  }, [base, statusFilter]);
 
   async function sendEvent(forceId?: string) {
     let parsed: Record<string, unknown> = {};
