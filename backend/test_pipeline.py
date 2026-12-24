@@ -104,4 +104,8 @@ def test_auth(monkeypatch):
     async def run():
         monkeypatch.setenv("APP_MODE", "internal")
         monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "false")
-        monkeypatch.delenv()
+        monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport)
