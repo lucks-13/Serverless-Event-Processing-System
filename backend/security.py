@@ -28,4 +28,10 @@ def validate_target_url(target_url: Optional[str]) -> Optional[str]:
     try:
         infos = socket.getaddrinfo(host, None)
     except socket.gaierror as exc:
-        raise Val
+        raise ValueError(f"Unable to resolve target_url host : {exc}") from exc
+    for info in infos:
+        ip_str = info[4][0]
+        ip_obj = ipaddress.ip_address(ip_str)
+        if (
+            ip_obj.is
+        )
