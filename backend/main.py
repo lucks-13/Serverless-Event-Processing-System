@@ -105,6 +105,7 @@ async def ingest_event(payload: EventIn):
 
 @app.post("/demo/seed", status_code=202, dependencies=[Depends(require_admin_token)])
 async def seed_demo():
+    mode = get_app_mode()
     results = []
     for item in get_demo_events():
         if store.is_duplicate(item.event_id):
@@ -122,6 +123,12 @@ async def seed_demo():
         results.append({"event_id": record.event_id, "status": "queued"})
 
     dup_check = await ingest_event(get_demo_events()[0])
+    db.record_audit(
+        action="demo.seed",
+        actor_mode=mode,
+        target_id="demo-batch",
+        detail=f"seeded={len(results)} dup_ch"
+    )
     return {"seeded": results, "duplicate_demo": dup_check["status"]}
 
 @app.get("/events")
