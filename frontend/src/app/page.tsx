@@ -197,8 +197,11 @@ export default function DashboardPage() {
 
       <hr />
 
-      
-
+      <h2>Events ({events.length})</h2>
+      <label>
+        Status filter:{" "}
+        <select val
+      </label>
 
     </main>
   )
