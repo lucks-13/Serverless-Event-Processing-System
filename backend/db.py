@@ -5,12 +5,10 @@ from typing import Any, Dict, List
 
 DB_PATH = Path(__file__).with_name("events.db")
 
-with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-
 def init_db() -> None:
-    with sqlite3.connect(DB_PATH) as conn:
+    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS events (
@@ -23,8 +21,14 @@ def init_db() -> None:
             """
         )
 
-def save_event_row(event_id: str, event_type: str, status: str, attempts: int, record: Dict[str, Any]) -> None:
-    with sqlite3.connect(DB_PATH) as conn:
+def save_event_row(
+    event_id: str,
+    event_type: str,
+    status: str,
+    attempts: int,
+    record: Dict[str, Any],
+) -> None:
+    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
         conn.execute(
             """
             INSERT INTO events (event_id, event_type, status, attempts, record_json)
@@ -40,6 +44,6 @@ def save_event_row(event_id: str, event_type: str, status: str, attempts: int, r
 def load_event_rows() -> List[Dict[str, Any]]:
     if not DB_PATH.exists():
         return []
-    with sqlite3.connect(DB_PATH) as conn:
+    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
         rows = conn.execute("SELECT record_json FROM events").fetchall()
     return [json.loads(row[0]) for row in rows]

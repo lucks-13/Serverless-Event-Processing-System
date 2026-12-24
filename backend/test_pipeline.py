@@ -8,9 +8,11 @@ import worker
 from main import app
 from worker import worker_loop
 
+
 @pytest.fixture(autouse=True)
 def reset_store(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test_events.db")
+    test_db = tmp_path / "test_events.db"
+    monkeypatch.setattr(db, "DB_PATH", test_db)
     monkeypatch.delenv("APP_MODE", raising=False)
     monkeypatch.delenv("ADMIN_TOKEN", raising=False)
     monkeypatch.delenv("ALLOW_PRIVATE_TARGETS", raising=False)
@@ -21,9 +23,21 @@ def reset_store(tmp_path, monkeypatch):
     store.events.clear()
     store.dlq.clear()
     worker.byok_secrets.clear()
-    while not worker.event_queue.empty():
-        worker.event_queue.get_nowait()
-        worker.event_queue.task_done()
+    worker.event_queue = asyncio.Queue()
+
+
+async def wait_for_dlq(client: AsyncClient, expected_count: int, timeout_sec: float = 3.0):
+    deadline = asyncio.get_running_loop().time() + timeout_sec
+    last_dlq = []
+    while True:
+        dlq = (await client.get("/dlq")).json()
+        last_dlq = dlq
+        if len(dlq) == expected_count:
+            return dlq
+        if asyncio.get_running_loop().time() >= deadline:
+            return last_dlq
+        await asyncio.sleep(0.1)
+
 
 def test_ingest_duplicate_dlq_and_replay():
     async def run():
@@ -66,19 +80,21 @@ def test_ingest_duplicate_dlq_and_replay():
                 )
                 assert fail_res.status_code == 202
 
-                await asyncio.sleep(1.2)
-                dlq = (await client.get("/dlq")).json()
+                dlq = await wait_for_dlq(client, expected_count=1)
                 assert len(dlq) == 1
                 assert dlq[0]["event_id"] == "evt-fail"
 
                 replay = await client.post("/dlq/evt-fail/replay")
                 assert replay.status_code == 200
-                await asyncio.sleep(0.35)
-                assert (await client.get("/dlq")).json() == []
+                dlq_after = await wait_for_dlq(client, expected_count=0)
+                assert dlq_after == []
         finally:
             worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
 
     asyncio.run(run())
+
 
 def test_demo_seed_and_dlq_clear():
     async def run():
@@ -88,10 +104,14 @@ def test_demo_seed_and_dlq_clear():
             async with AsyncClient(transport=transport, base_url="http://test") as client:
                 seed_res = await client.post("/demo/seed")
                 assert seed_res.status_code == 202
-                assert seed_res.json()["duplicate_demo"] == "duplicate"
+                seed_body = seed_res.json()
+                assert seed_body["duplicate_demo"] == "duplicate"
+                assert any(
+                    item["event_id"] == "demo-dlq-303" and item["status"] == "queued"
+                    for item in seed_body["seeded"]
+                )
 
-                await asyncio.sleep(1.2)
-                dlq = (await client.get("/dlq")).json()
+                dlq = await wait_for_dlq(client, expected_count=1)
                 assert len(dlq) == 1
                 assert dlq[0]["event_id"] == "demo-dlq-303"
 
@@ -101,8 +121,11 @@ def test_demo_seed_and_dlq_clear():
                 assert (await client.get("/dlq")).json() == []
         finally:
             worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
 
     asyncio.run(run())
+
 
 def test_auth(monkeypatch):
     async def run():
@@ -111,28 +134,33 @@ def test_auth(monkeypatch):
         monkeypatch.delenv("ADMIN_TOKEN", raising=False)
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app = app)
-            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
                 missing_cfg = await client.post("/demo/seed")
                 assert missing_cfg.status_code == 503
+
                 monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
                 unauthorized = await client.post("/demo/seed")
                 assert unauthorized.status_code == 401
+
                 blocked_url = await client.post(
                     "/events",
-                    json = {
-                        "event_id" : "evt-ssrf",
-                        "event_type" : "order.created",
-                        "target_url" : "http://127.0.0.1:8000/hook"
-                    }
+                    json={
+                        "event_id": "evt-ssrf",
+                        "event_type": "order.created",
+                        "target_url": "http://127.0.0.1:8000/hook",
+                    },
                 )
                 assert blocked_url.status_code == 422
 
                 authorized = await client.post(
                     "/demo/seed",
-                    headers = {"X-Admin-Token" : "ops-secret"}
+                    headers={"X-Admin-Token": "ops-secret"},
                 )
                 assert authorized.status_code == 202
         finally:
             worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
+
     asyncio.run(run())
