@@ -100,4 +100,8 @@ def test_demo_seed_and_dlq_clear():
 
     asyncio.run(run())
 
-def test_auth(mon)
+def test_auth(monkeypatch):
+    async def run():
+        monkeypatch.setenv("APP_MODE", "internal")
+        monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "false")
+        monkeypatch.delenv()
