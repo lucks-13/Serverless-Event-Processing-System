@@ -1,7 +1,8 @@
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 DB_PATH = Path(__file__).with_name("events.db")
 
@@ -17,6 +18,18 @@ def init_db() -> None:
                 status TEXT NOT NULL,
                 attempts INTEGER NOT NULL,
                 record_json TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                action TEXT NOT NULL,
+                actor_mode TEXT NOT NULL,
+                target_id TEXT,
+                detail TEXT,
+                created_at TEXT NOT NULL
             )
             """
         )
