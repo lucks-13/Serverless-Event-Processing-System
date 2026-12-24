@@ -60,3 +60,12 @@ def load_event_rows() -> List[Dict[str, Any]]:
     with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
         rows = conn.execute("SELECT record_json FROM events").fetchall()
     return [json.loads(row[0]) for row in rows]
+
+def record_audit(
+        action: str,
+        actor_mode: str,
+        target_id: Optional[str] = None,
+        detail: Optional[str] = None 
+) -> None:
+    init_db()
+    ts = datetime.now(timezone.utc).isoformat()
