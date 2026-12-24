@@ -2,13 +2,15 @@ import asyncio
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 import db
 import store
 from models import EventIn, EventRecord
 from seed import get_demo_events
+from config import get_app_mode, get_cors_origins
+from security import require_admin_token, validate_target_url
 from worker import clear_dlq, enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop
 
 def hydrate_from_db() -> None:
@@ -34,9 +36,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Serverless Event Processing System", lifespan=lifespan)
 
+origins = get_cors_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
