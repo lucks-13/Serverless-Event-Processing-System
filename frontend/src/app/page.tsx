@@ -177,6 +177,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
         method: "POST",
+        headers: adminHeaders(),
       });
       setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
       setTimeout(() => void refresh(), 700);
@@ -187,7 +188,10 @@ export default function DashboardPage() {
 
   async function clearDlq() {
     try {
-      const res = await fetch(`${base}/dlq`, { method: "DELETE" });
+      const res = await fetch(`${base}/dlq`, {
+        method: "DELETE",
+        headers: adminHeaders(),
+      });
       if (!res.ok) {
         setNotice(`Purge DLQ failed (${res.status})`);
         return;
@@ -208,6 +212,10 @@ export default function DashboardPage() {
         <label>
           Backend URL : {" "}
           <input type = "text" value = {apiUrl} onChange = {(e) => setApiUrl(e.target.value)} />
+        </label>{" "}
+        <label>
+            Admin Token : {" "}
+            <input type="password" value={adminToken} onChange={(e) => }
         </label>{" "}
         <button type = "button" onClick = {() => void refresh()}>Refresh</button>{" "}
         <button type = "button" onClick = {() => void seedDemo()}>Seed Demo</button>
