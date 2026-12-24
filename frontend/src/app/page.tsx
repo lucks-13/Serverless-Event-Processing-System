@@ -208,7 +208,7 @@ export default function DashboardPage() {
           <option value = "failed_dlq">failed_dlq</option>
         </select>
       </label>
-      <table 
+      <table border = 
 
     </main>
   )
