@@ -164,8 +164,12 @@ export default function DashboardPage() {
       <h3>BYOK Target</h3>
       <div>
         <label>
-            target_url:{" "}
-            <input type = "text" value = ""
+          target_url:{" "}
+          <input type = "text" value = {targetUrl} onChange = {(e) => setTargetUrl(e.target.value)} placeholder = "https://example.com/webhooks/events" />
+        </label>{" "}
+        <label>
+            api_key:{" "}
+            <inp
         </label>
       </div>
 
