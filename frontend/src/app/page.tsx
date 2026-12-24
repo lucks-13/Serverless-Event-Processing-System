@@ -70,37 +70,40 @@ export default function DashboardPage() {
     let active = true;
 
     async function load() {
-        try {
-            const q = statusFilter
-                ? `?status=${encodeURIComponent(statusFilter)}`
-                : "";
-            const [mRes, eRes, dRes] = await Promise.all([
-                fetch(`${base}/metrics`),
-                fetch(`${base}/dlq`),
-            ]);
-            if (!active) return;
-            if (!mRes.ok || !eRes.ok || !dRes.ok) {
-                setNotice("Backend returned an error");
-                return;
-            }
-            const [mData, eData, dData] = await Promise.all([
-                mRes.json(),
-                eRes.json(),
-                dRes.json()
-            ]);
-            if (!active) return;
-            setMetrics(mData);
-            setEvents(eData);
-            setDlq(dData);
-        } catch {
-            if (active) {
-                setNotice("Backend unreachable");
-            }
+      try {
+        const q = statusFilter
+          ? `?status=${encodeURIComponent(statusFilter)}`
+          : "";
+        const [mRes, eRes, dRes] = await Promise.all([
+          fetch(`${base}/metrics`),
+          fetch(`${base}/events${q}`),
+          fetch(`${base}/dlq`),
+        ]);
+        if (!active) return;
+        if (!mRes.ok || !eRes.ok || !dRes.ok) {
+          setNotice("Backend returned an error");
+          return;
         }
+        const [mData, eData, dData] = await Promise.all([
+          mRes.json(),
+          eRes.json(),
+          dRes.json(),
+        ]);
+        if (!active) return;
+        setMetrics(mData);
+        setEvents(eData);
+        setDlq(dData);
+      } catch {
+        if (active) {
+          setNotice("Backend unreachable");
+        }
+      }
     }
 
     void load();
-    return 
+    return () => {
+      active = false;
+    };
   }, [base, statusFilter]);
 
   async function sendEvent(forceId?: string) {
