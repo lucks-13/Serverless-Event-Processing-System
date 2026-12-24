@@ -145,12 +145,15 @@ export default function DashboardPage() {
       <h2>Ingest Event</h2>
       <div>
         <label>
-            event_id:{" "}
-            <input type = "text" value = {eventId} onChange = {(e) => setEventId(e.target.value)} />
+          event_id:{" "}
+          <input type = "text" value = {eventId} onChange = {(e) => setEventId(e.target.value)} />
         </label>{" "}
         <label>
-            event_type:{" "}
-            <input type = "text" value = {eventType} onChange = {}
+          event_type:{" "}
+          <input type = "text" value = {eventType} onChange={(e) => setEventType(e.target.value)} />
+        </label>{" "}
+        <label>
+            <input type = "checkbox" checked = {simulateFailure} onChange = {(e) => setSimulateFailure()}
         </label>
       </div>
 
