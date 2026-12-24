@@ -200,7 +200,13 @@ export default function DashboardPage() {
       <h2>Events ({events.length})</h2>
       <label>
         Status filter:{" "}
-        <select val
+        <select value = {statusFilter} onChange = {(e) => setStatusFilter(e.target.value)}>
+            <option value = "">All</option>
+            <option value = "queued">queued</option>
+            <option value = "retrying">retrying</option>
+            <option value = "processed">processed</option>
+            <option value = "failed_dlq">failed_d</option>
+        </select>
       </label>
 
     </main>
