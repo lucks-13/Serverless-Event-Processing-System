@@ -201,13 +201,14 @@ export default function DashboardPage() {
       <label>
         Status filter:{" "}
         <select value = {statusFilter} onChange = {(e) => setStatusFilter(e.target.value)}>
-            <option value = "">All</option>
-            <option value = "queued">queued</option>
-            <option value = "retrying">retrying</option>
-            <option value = "processed">processed</option>
-            <option value = "failed_dlq">failed_d</option>
+          <option value = "">All</option>
+          <option value = "queued">queued</option>
+          <option value = "retrying">retrying</option>
+          <option value = "processed">processed</option>
+          <option value = "failed_dlq">failed_dlq</option>
         </select>
       </label>
+      <table 
 
     </main>
   )
