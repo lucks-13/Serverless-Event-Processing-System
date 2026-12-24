@@ -9,14 +9,7 @@ import db
 import store
 from models import EventIn, EventRecord
 from seed import get_demo_events
-from worker import (
-    clear_dlq,
-    enqueue_event,
-    get_dlq_items,
-    replay_dlq,
-    route_event,
-    worker_loop,
-)
+from worker import clear_dlq, enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop
 
 def hydrate_from_db() -> None:
     db.init_db()
@@ -68,7 +61,7 @@ async def ingest_event(payload: EventIn):
         payload={**payload.payload, "routed_to": route_event(payload.event_type)},
         simulate_failure=payload.simulate_failure,
         target_url=payload.target_url,
-        has_byok=bool(payload.api_key),
+        has_byok=bool(payload.api_key)
     )
     await enqueue_event(record, api_key=payload.api_key)
     return {"status": "queued", "event_id": record.event_id, "record": record}

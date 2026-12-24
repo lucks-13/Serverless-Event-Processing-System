@@ -33,5 +33,5 @@ def validate_target_url(target_url: Optional[str]) -> Optional[str]:
         ip_str = info[4][0]
         ip_obj = ipaddress.ip_address(ip_str)
         if (ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast):
-            raise ValueError("Blocked private / loopback IP target_url ")
+            raise ValueError("Blocked private / loopback IP target_url in internal mode")
     return target_url.strip()
