@@ -174,8 +174,12 @@ export default function DashboardPage() {
       </div>
 
       <div>
-        <button type = "bu"
+        <button type = "button" onClick = {() => sendEvent()}>Send Event</button>{" "}
+        <button type = "button" onClick = {() => sendEvent(eventId)}>Send Duplicate</button>
       </div>
+
+      <hr />
+      
 
     </main>
   )
