@@ -19,3 +19,7 @@ def allow_private_targets() -> bool:
     if get_app_mode() == "demo":
         return os.getenv("ALLOW_PRIVATE_TARGETS", "true").lower() == "true"
     return os.getenv("ALLOW_PRIVATE_TARGETS", "false").lower() == "true"
+
+def get_max_retries() -> int:
+    try:
+        return max
