@@ -210,19 +210,28 @@ export default function DashboardPage() {
       </label>
       <table border = {1} cellPadding = {4}>
         <thead>
-            <tr>
-                <th>ID</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Mode</th>
-                <th>BYOK</th>
-                <th>Attempts</th>
-            </tr>
+          <tr>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Mode</th>
+            <th>BYOK</th>
+            <th>Attempts</th>
+          </tr>
         </thead>
         <tbody>
-            
+          {events.map((ev) => (
+            <tr key = {ev.event_id}>
+              <td>{ev.event_id}</td>
+              <td>{ev.event_type}</td>
+              <td>{ev.status}</td>
+              <td>{ev.delivery_mode}</td>
+              <td>{ev.has_byok ? "yes" : "no"}</td>
+              <td>{ev.attempts}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
-
     </main>
-  )
+  );
+}
