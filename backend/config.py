@@ -12,4 +12,10 @@ def get_cors_origins() -> List[str]:
     raw = os.getenv("CORS_ORIGINS", "*").strip()
     if get_app_mode() == "demo" and raw == "*":
         return ["*"]
-    origins = [o.strip().rstrip("/") for o in raw.]
+    origins = [o.strip().rstrip("/") for o in raw.strip(",") if o.strip()]
+    return origins or ["http://localhost:3000"]
+
+def allow_private_targets() -> bool:
+    if get_app_mode() == "demo":
+        return os.getenv("ALLOW_PRIVATE_TARGETS", "true").lower() == "true"
+    return os.getenv("ALLOW_PRIVATE_TARGETS", "false").lower() == "true"
