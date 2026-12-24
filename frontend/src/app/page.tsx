@@ -127,7 +127,7 @@ export default function DashboardPage() {
         <div>
             <label>
                 Backend URL : {" "}
-                
+                <input type = "text" value = {apiUrl} onChange = 
             </label>
         </div>
     </main>
