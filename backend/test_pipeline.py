@@ -11,6 +11,10 @@ from worker import worker_loop
 @pytest.fixture(autouse=True)
 def reset_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test_events.db")
+    monkeypatch.delenv("APP_MODE", raising=False)
+    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+    monkeypatch.delenv("ALLOW_PRIVATE_TARGETS", raising=False)
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
     db.init_db()
     store.processed_ids.clear()
     store.in_flight_ids.clear()
