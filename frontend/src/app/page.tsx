@@ -132,6 +132,17 @@ export default function DashboardPage() {
         <button type = "button" onClick = {refresh}>Refresh</button>{" "}
         <button type = "button" onClick = {seedDemo}>Seed Demo</button>
       </div>
-      
+
+      {notice && <p>{notice}</p>}
+
+      <hr />
+
+      <h2>Metrics</h2>
+      <pre>{JSON.stringify(metrics ?? {}, null, 2)}</pre>
+
+      <hr />
+
+      <h2>Ingest </h2>
+
     </main>
   )
