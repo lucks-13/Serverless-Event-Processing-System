@@ -168,9 +168,13 @@ export default function DashboardPage() {
           <input type = "text" value = {targetUrl} onChange = {(e) => setTargetUrl(e.target.value)} placeholder = "https://example.com/webhooks/events" />
         </label>{" "}
         <label>
-            api_key:{" "}
-            <inp
+          api_key:{" "}
+          <input type = "password" value = {apiKey} onChange = {(e) => setApiKey(e.target.value)} />
         </label>
+      </div>
+
+      <div>
+        <button type = "bu"
       </div>
 
     </main>
