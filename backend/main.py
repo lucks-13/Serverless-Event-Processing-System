@@ -61,7 +61,16 @@ async def metrics_middleware(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception:
-        REQ
+        REQUEST_COUNT += 1
+        REQUEST_ERRORS += 1
+        REQUEST_DURATION_SUM_SEC += time.perf_counter() - start
+        raise
+    elapsed = time.perf_counter() - start
+    REQUEST_COUNT += 1
+    REQUEST_DURATION_SUM_SEC += elapsed
+    if response.status_code >= 500:
+        REQUEST_ERRORS += 1
+    return request
 
 @app.get("/health")
 async def health():
