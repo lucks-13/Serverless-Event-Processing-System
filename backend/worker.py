@@ -7,10 +7,10 @@ from models import EventRecord
 from typing import Dict, List, Optional
 
 max_retries = 3
-event_queue: asyncio.Queue[EventRecord] = asyncio.Queue()
-byok_secrets: Dict[str, str] = {}
+event_queue : asyncio.Queue[EventRecord] = asyncio.Queue()
+byok_secrets : Dict[str, str] = {}
 
-def route_event(event_type: str) -> str:
+def route_event(event_type : str) -> str:
     prefix = event_type.split(".", 1)[0].lower()
     if prefix == "order":
         return "billing_handler"
@@ -18,16 +18,16 @@ def route_event(event_type: str) -> str:
         return "telemetry_handler"
     return "default_handler"
 
-def persist(record: EventRecord) -> None:
+def persist(record : EventRecord) -> None:
     db.save_event_row(
         record.event_id,
         record.event_type,
         record.status,
         record.attempts,
-        record.model_dump(),
+        record.model_dump()
     )
 
-async def enqueue_event(record: EventRecord, api_key: Optional[str] = None) -> None:
+async def enqueue_event(record : EventRecord, api_key : Optional[str] = None) -> None:
     if api_key:
         byok_secrets[record.event_id] = api_key
     store.events[record.event_id] = record
@@ -35,21 +35,21 @@ async def enqueue_event(record: EventRecord, api_key: Optional[str] = None) -> N
     persist(record)
     await event_queue.put(record)
 
-async def process_once(record: EventRecord) -> None:
+async def process_once(record : EventRecord) -> None:
     secret = byok_secrets.get(record.event_id)
     mode, fallback_reason = await deliver_event(
-        target_url=record.target_url,
-        api_key=secret,
-        event_payload={
-            "event_id": record.event_id,
-            "event_type": record.event_type,
-            "payload": record.payload,
+        target_url = record.target_url,
+        api_key = secret,
+        event_payload = {
+            "event_id" : record.event_id,
+            "event_type" : record.event_type,
+            "payload" : record.payload,
         },
-        simulate_failure=record.simulate_failure,
+        simulate_failure = record.simulate_failure,
     )
     record.delivery_mode = mode
     if fallback_reason:
-        record.error_message = f"Fallback used: {fallback_reason}"
+        record.error_message = f"Fallback used : {fallback_reason}"
 
 async def worker_loop() -> None:
     retries = get_max_retries()
@@ -84,7 +84,7 @@ async def worker_loop() -> None:
         finally:
             event_queue.task_done()
 
-async def replay_dlq(event_id: str) -> bool:
+async def replay_dlq(event_id : str) -> bool:
     for idx, item in enumerate(store.dlq):
         if item.event_id == event_id:
             record = store.dlq.pop(idx)
