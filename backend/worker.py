@@ -103,7 +103,12 @@ async def requeue_event(event_id : str, payload_override : Optional[Dict[str, An
     if not existing:
         return None
     store.processed_ids.discard(event_id)
-    store.dlq[:] = [item for item in ]
+    store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
+    next_payload = (
+        {**payload_override, "routed_to" : route_event(existing.event_id)}
+        if payload_override is not None
+        else {**existing.payload, "routed_to" : route}
+    )
 
 def get_dlq_items() -> List[EventRecord]:
     return store.dlq
