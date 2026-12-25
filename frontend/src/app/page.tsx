@@ -222,7 +222,7 @@ export default function DashboardPage() {
         method: "POST",
         headers: adminHeaders(),
       });
-      setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id} ($)`);
+      setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id} (${res.status})`);
       setTimeout(() => void refresh(), 700);
     } catch {
       setNotice("Backend unreachable");
@@ -231,17 +231,19 @@ export default function DashboardPage() {
 
   async function replayAllDlq() {
     try {
-        const res = await fetch(`${base}/dlq/replay-all`, {
-            method: "POST",
-            headers: adminHeaders(),
-        });
-        if (!res.ok) {
-            setNotice(`Replay all failed (${res.status})`)
-            return;
-        }
-        const data = await res.json();
-        setNotice(`Requeued ${data.replayed_count} DLQ items`);
-        set
+      const res = await fetch(`${base}/dlq/replay-all`, {
+        method: "POST",
+        headers: adminHeaders(),
+      });
+      if (!res.ok) {
+        setNotice(`Replay all failed (${res.status})`);
+        return;
+      }
+      const data = await res.json();
+      setNotice(`Requeued ${data.replayed_count} DLQ items`);
+      setTimeout(() => void refresh(), 700);
+    } catch {
+      setNotice("Backend unreachable");
     }
   }
 
