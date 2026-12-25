@@ -196,4 +196,3 @@ async def get_metrics():
         "avg_attempts": avg_attempts,
     }
 
-@app.get("/metrics/promoters/aretrying")
