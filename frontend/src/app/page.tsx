@@ -324,7 +324,7 @@ export default function DashboardPage() {
       </div>
       <hr />
       <h2>Dead Letter Queue ({dlq.length})</h2>
-      <button type="button" onClick={() => void replayAllDlq()}></button>
+      <button type="button" onClick={() => void replayAllDlq()}>Replay All DLQ</button>{" "}
       <button type = "button" onClick = {() => void clearDlq()}>Purge DLQ</button>
       {dlq.length === 0 ? (
         <p>No failed events in DLQ.</p>
@@ -338,9 +338,7 @@ export default function DashboardPage() {
           ))}
         </ul>
       )}
-
       <hr />
-
       <h2>Events ({events.length})</h2>
       <label>
         Status filter:{" "}
@@ -376,6 +374,8 @@ export default function DashboardPage() {
           ))}
         </tbody>
       </table>
+      <hr />
+      <h2>Audi</h2>
     </main>
   );
 }
