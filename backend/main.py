@@ -225,5 +225,32 @@ async def get_prometheus_metrics():
     sim_count = sum(1 for r in records if r.delivery_mode == "simulated")
     ext_count = sum(1 for r in records if r.delivery_mode == "external")
     fallback_count = sum(1 for r in records if r.delivery_mode == "simulated_fallback")
-
-    l
+    lines = [
+        "# HELP event_processor_events_total Total events tracked by status",
+        "# TYPE event_processor_events_total gauge",
+        f'event_processor_events_total{{status="processed"}} {processed}',
+        f'event_processor_events_total{{status="retrying"}} {retrying}',
+        f'event_processor_events_total{{status="queued"}} {queued}',
+        f'event_processor_events_total{{status="failed_dlq"}} {failed_dlq}',
+        "# HELP event_processor_dlq_size Current Dead Letter Queue depth",
+        "# TYPE event_processor_dlq_size gauge",
+        f"event_processor_dlq_size {len(store.dlq)}",
+        "# HELP event_processor_in_flight Current in-flight event count",
+        "# TYPE event_processor_in_flight gauge",
+        f"event_processor_in_flight {len(store.in_flight_ids)}",
+        "# HELP event_processor_delivery_mode_total Events grouped by delivery mode",
+        "# TYPE event_processor_delivery_mode_total gauge",
+        f'event_processor_delivery_mode_total{{mode="simulated"}} {sim_count}',
+        f'event_processor_delivery_mode_total{{mode="external"}} {ext_count}',
+        f'event_processor_delivery_mode_total{{mode="simulated_fallback"}} {fallback_count}',
+        "# HELP http_requests_total Total HTTP requests handled by FastAPI",
+        "# TYPE http_requests_total counter",
+        f"http_requests_total {REQUEST_COUNT}",
+        "# HELP http_request_errors_total Total 5xx or unhandled HTTP requests",
+        "# TYPE http_request_errors_total counter",
+        f"http_request_errors_total {REQUEST_ERRORS}",
+        "# HELP http_request_duration_seconds_sum Cumulative HTTP request duration",
+        "# TYPE http_request_duration_seconds_sum counter",
+        f"http_request_duration_seconds_sum {REQUEST_DURATION_SUM_SEC:.6f}",
+    ]
+    return Response(content = "\n".join(lines) + "\n", media_type = "text/plain;")

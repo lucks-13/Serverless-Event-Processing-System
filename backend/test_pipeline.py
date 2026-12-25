@@ -164,3 +164,7 @@ def test_auth(monkeypatch):
                 await worker_task
 
     asyncio.run(run())
+
+def test_audit_and_prometheus(monkeypatch):
+    async def run():
+        
