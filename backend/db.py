@@ -70,7 +70,7 @@ def record_audit(action : str, actor_mode : str, target_id : Optional[str] = Non
             INSERT INTO audit_log (action, actor_mode, target_id, detail, created_at)
             VALUES (?, ?, ?, ?, ?)
             """,
-            (action, actor_mode, target_id, detail, ts),
+            (action, actor_mode, target_id, detail, ts)
         )
 
 def list_audit_rows(limit : int = 50) -> List[Dict[str, Any]]:
@@ -93,7 +93,7 @@ def list_audit_rows(limit : int = 50) -> List[Dict[str, Any]]:
             "actor_mode" : r[2],
             "target_id" : r[3],
             "detail" : r[4],
-            "created_at" : r[5],
+            "created_at" : r[5]
         }
         for r in rows
     ]
