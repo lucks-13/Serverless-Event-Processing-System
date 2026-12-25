@@ -188,7 +188,8 @@ async def purge_dlq():
     return {"status": "cleared", "removed_count": removed}
 
 @app.get("/audit", dependencies=[Depends(require_admin_token)])
-async def list_audit(limit : int = Query(default = 50, ge = 1, l))
+async def list_audit(limit : int = Query(default = 50, ge = 1, le = 500)):
+    return db.list_audit_rows(limit = limit)
 
 @app.get("/metrics")
 async def get_metrics():
@@ -214,3 +215,7 @@ async def get_metrics():
         "avg_attempts": avg_attempts,
     }
 
+@app.get("/metrics/prometheus")
+async def get_prometheus_metrics():
+    records = list(store.events.values())
+    processed = 
