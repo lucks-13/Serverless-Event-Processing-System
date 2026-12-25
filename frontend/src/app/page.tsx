@@ -382,14 +382,21 @@ export default function DashboardPage() {
         <table border={1} cellPadding={4}>
             <thead>
                 <tr>
-                <th>ID</th>
-                <th>Action</th>
-                <th>Mode</th>
-                <th>Target</th>
-                <th>Detail</th>
-                <th>Time</th>
+                    <th>ID</th>
+                    <th>Action</th>
+                    <th>Mode</th>
+                    <th>Target</th>
+                    <th>Detail</th>
+                    <th>Time</th>
                 </tr>
             </thead>
+            <tbody>
+                {audit.map((entry) => (
+                    <tr key = {entry.id}>
+                        <td>{entry}</td>
+                    </tr>
+                ))}
+            </tbody>
         </table>
 
         ) }
