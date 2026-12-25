@@ -59,21 +59,19 @@ def test_ingest_duplicate_dlq_and_replay():
                 assert metrics["processed"] == 1
                 dup = await client.post(
                     "/events",
-                    json = {"event_id" : "evt-1", "event_type" : "order.created", "payload": {"amt": 10}},
+                    json = {"event_id" : "evt-1", "event_type" : "order.created", "payload" : {"amt": 10}}
                 )
                 assert dup.status_code == 202
                 assert dup.json()["status"] == "duplicate"
-
-                filtered = (await client.get("/events", params={"status": "processed"})).json()
+                filtered = (await client.get("/events", params = {"status" : "processed"})).json()
                 assert len(filtered) == 1
                 assert filtered[0]["payload"]["routed_to"] == "billing_handler"
-
                 fail_res = await client.post(
                     "/events",
-                    json={"event_id": "evt-fail", "event_type": "iot.alert", "simulate_failure": True},
+                    json={"event_id" : "evt-fail", "event_type" : "iot.alert", "simulate_failure" : True}
                 )
                 assert fail_res.status_code == 202
-                dlq = await wait_for_dlq(client, expected_count=1)
+                dlq = await wait_for_dlq(client, expected_count = 1)
                 assert len(dlq) == 1
                 assert dlq[0]["event_id"] == "evt-fail"
 
@@ -91,8 +89,8 @@ def test_demo_seed_and_dlq_clear():
     async def run():
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as client:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 seed_res = await client.post("/demo/seed")
                 assert seed_res.status_code == 202
                 seed_body = seed_res.json()
@@ -118,11 +116,11 @@ def test_auth(monkeypatch):
     async def run():
         monkeypatch.setenv("APP_MODE", "internal")
         monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "false")
-        monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+        monkeypatch.delenv("ADMIN_TOKEN", raising = False)
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as client:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 missing_cfg = await client.post("/demo/seed")
                 assert missing_cfg.status_code == 503
                 monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
@@ -130,17 +128,17 @@ def test_auth(monkeypatch):
                 assert unauthorized.status_code == 401
                 blocked_url = await client.post(
                     "/events",
-                    json={
-                        "event_id": "evt-ssrf",
-                        "event_type": "order.created",
-                        "target_url": "http://127.0.0.1:8000/hook",
-                    },
+                    json = {
+                        "event_id" : "evt-ssrf",
+                        "event_type" : "order.created",
+                        "target_url" : "http://127.0.0.1:8000/hook",
+                    }
                 )
                 assert blocked_url.status_code == 422
 
                 authorized = await client.post(
                     "/demo/seed",
-                    headers={"X-Admin-Token": "ops-secret"},
+                    headers = {"X-Admin-Token" : "ops-secret"}
                 )
                 assert authorized.status_code == 202
         finally:
