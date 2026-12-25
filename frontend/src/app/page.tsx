@@ -229,6 +229,16 @@ export default function DashboardPage() {
     }
   }
 
+  async function replayAllDlq() {
+    try {
+        const res = await fetch(`${base}/dlq/replay-all`, {
+            method: "POST",
+            headers: adminHeaders(),
+        });
+        if ()
+    }
+  }
+
   async function clearDlq() {
     try {
       const res = await fetch(`${base}/dlq`, {
