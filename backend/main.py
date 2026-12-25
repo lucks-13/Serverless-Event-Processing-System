@@ -81,31 +81,31 @@ async def health():
         "fallback_mode" : "simulated"
     }
 
-@app.post("/events", status_code=202)
-async def ingest_event(payload: EventIn):
+@app.post("/events", status_code = 202)
+async def ingest_event(payload : EventIn):
     if store.is_duplicate(payload.event_id):
         existing = store.events.get(payload.event_id)
         return {
-            "status": "duplicate",
-            "event_id": payload.event_id,
-            "record": existing,
+            "status" : "duplicate",
+            "event_id" : payload.event_id,
+            "record" : existing,
         }
 
     try:
         safe_target_url = validate_target_url(payload.target_url)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(status_code = 422, detail = str(exc)) from exc
 
     record = EventRecord(
-        event_id=payload.event_id,
-        event_type=payload.event_type,
-        payload={**payload.payload, "routed_to": route_event(payload.event_type)},
-        simulate_failure=payload.simulate_failure,
-        target_url=safe_target_url,
-        has_byok=bool(payload.api_key),
+        event_id = payload.event_id,
+        event_type = payload.event_type,
+        payload = {**payload.payload, "routed_to" : route_event(payload.event_type)},
+        simulate_failure = payload.simulate_failure,
+        target_url = safe_target_url,
+        has_byok = bool(payload.api_key)
     )
-    await enqueue_event(record, api_key=payload.api_key)
-    return {"status": "queued", "event_id": record.event_id, "record": record}
+    await enqueue_event(record, api_key = payload.api_key)
+    return {"status" : "queued", "event_id" : record.event_id, "record" : record}
 
 @app.post("/demo/seed", status_code=202, dependencies=[Depends(require_admin_token)])
 async def seed_demo():
