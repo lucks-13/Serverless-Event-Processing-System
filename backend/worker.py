@@ -98,7 +98,12 @@ async def replay_dlq(event_id : str) -> bool:
             return True
     return False
 
-async def requeue_event(event_id : str, payload_override : Optional[Dict[str, Any]] = None, target_url : Optional[str] = None, api_key : Optional[])
+async def requeue_event(event_id : str, payload_override : Optional[Dict[str, Any]] = None, target_url : Optional[str] = None, api_key : Optional[str] = None, simulate_failure : bool = False) -> Optional[EventRecord]:
+    existing = store.events.get(event_id)
+    if not existing:
+        return None
+    store.processed_ids.discard(event_id)
+    store.dlq[:] = [item for item in ]
 
 def get_dlq_items() -> List[EventRecord]:
     return store.dlq
