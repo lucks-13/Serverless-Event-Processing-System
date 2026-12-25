@@ -125,22 +125,25 @@ export default function DashboardPage() {
         const q = statusFilter
           ? `?status=${encodeURIComponent(statusFilter)}`
           : "";
-        const [hResmRes, eRes, dRes] = await Promise.all([
+        const [hRes, mRes, eRes, dRes] = await Promise.all([
+          fetch(`${base}/health`),
           fetch(`${base}/metrics`),
           fetch(`${base}/events${q}`),
           fetch(`${base}/dlq`),
         ]);
         if (!active) return;
-        if (!mRes.ok || !eRes.ok || !dRes.ok) {
+        if (!hRes.ok || !mRes.ok || !eRes.ok || !dRes.ok) {
           setNotice("Backend returned an error");
           return;
         }
-        const [mData, eData, dData] = await Promise.all([
+        const [hData, mData, eData, dData] = await Promise.all([
+          hRes.json(),
           mRes.json(),
           eRes.json(),
           dRes.json(),
         ]);
         if (!active) return;
+        setHealth(hData);
         setMetrics(mData);
         setEvents(eData);
         setDlq(dData);
