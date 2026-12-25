@@ -190,4 +190,10 @@ def test_audit_and_prometheus(monkeypatch):
                 assert replay_all.json()["replayed_count"] == 1
                 await wait_for_dlq(client, expected_count = 0)
                 audit_denied = await client.get("/audit")
-                audit_denied =
+                assert audit_denied.status_code == 401
+                audit_res = await client.get(
+                    "/audit",
+                    headers = {"X-Admin-Token" : "ops-secret"}
+                )
+                assert audit_res.status_code == 200
+                actions = [row["action"] for row in ]
