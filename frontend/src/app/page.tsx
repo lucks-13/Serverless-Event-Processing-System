@@ -27,20 +27,20 @@ type Metrics = {
 };
 
 type HealthInfo = {
-    status: string;
-    mode: string;
-    byok_supported: boolean;
-    auth_required: boolean;
-    fallback_mode: string;
+  status: string;
+  mode: string;
+  byok_supported: boolean;
+  auth_required: boolean;
+  fallback_mode: string;
 };
 
 type AuditEntry = {
-    id: number;
-    action: string;
-    actor_mode: string;
-    target_id?: string | null;
-    detail?: string | null;
-    created_at: string;
+  id: number;
+  action: string;
+  actor_mode: string;
+  target_id?: string | null;
+  detail?: string | null;
+  created_at: string;
 };
 
 const DEFAULT_API =
@@ -73,23 +73,25 @@ export default function DashboardPage() {
 
   const loadAudit = useCallback(
     async (headers: HeadersInit) => {
-        try {
-            const res = await fetch(`${base}/audit?limit=25`, { headers });
-            if (res.ok) {
-                setAudit(await res.json());
-            } else {
-                setAudit([]);
-            }
-        } catch {
-            
+      try {
+        const res = await fetch(`${base}/audit?limit=25`, { headers });
+        if (res.ok) {
+          setAudit(await res.json());
+        } else {
+          setAudit([]);
         }
-    }
-  )
+      } catch {
+        setAudit([]);
+      }
+    },
+    [base]
+  );
 
   const refresh = useCallback(async () => {
     try {
       const q = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
-      const [mRes, eRes, dRes] = await Promise.all([
+      const [hRes, mRes, eRes, dRes] = await Promise.all([
+        fetch(`${base}/health`),
         fetch(`${base}/metrics`),
         fetch(`${base}/events${q}`),
         fetch(`${base}/dlq`),
