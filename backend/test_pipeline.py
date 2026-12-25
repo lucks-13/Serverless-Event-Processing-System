@@ -183,5 +183,8 @@ def test_audit_and_prometheus(monkeypatch):
                 dlq = await wait_for_dlq(client, expected_count = 1)
                 assert len(dlq) == 1
                 replay_all = await client.post(
-                    "/dl"
+                    "/dlq/replay-all",
+                    headers = {"X-Admin-Token" : "ops-secret"}
                 )
+                assert replay_all.status_code == 200
+                assert replay_all.
