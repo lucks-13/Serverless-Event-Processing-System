@@ -202,4 +202,9 @@ def test_audit_and_prometheus(monkeypatch):
                 prom_res = await client.get("/metrics/promethus")
                 assert prom_res.status_code == 200
                 assert "event_processor_dlq_size" in prom_res.text
-                ass
+                assert "http_requests_total" in prom_res.text
+        finally:
+            worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
+    asyncio.run(run())
