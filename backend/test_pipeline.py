@@ -196,4 +196,10 @@ def test_audit_and_prometheus(monkeypatch):
                     headers = {"X-Admin-Token" : "ops-secret"}
                 )
                 assert audit_res.status_code == 200
-                actions = [row["action"] for row in ]
+                actions = [row["action"] for row in audit_res.json()]
+                assert "demo.seed" in actions
+                assert "dlq.replay_all" in actions
+                prom_res = await client.get("/metrics/promethus")
+                assert prom_res.status_code == 200
+                assert "event_processor_dlq_size" in prom_res.text
+                ass
