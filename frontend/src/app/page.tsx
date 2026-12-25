@@ -375,7 +375,13 @@ export default function DashboardPage() {
         </tbody>
       </table>
       <hr />
-      <h2>Audi</h2>
+      <h2>Audit Log ({audit.length})</h2>
+      {audit.length === 0 ? (
+        <p>No audit records visible (requires admin access in internal mode).</p>
+      ) : (
+        <t
+
+        ) }
     </main>
   );
 }
