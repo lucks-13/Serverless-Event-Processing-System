@@ -20,13 +20,11 @@ def allow_private_targets() -> bool:
         return os.getenv("ALLOW_PRIVATE_TARGETS", "true").lower() == "true"
     return os.getenv("ALLOW_PRIVATE_TARGETS", "false").lower() == "true"
 
-
 def get_max_retries() -> int:
     try:
         return max(1, int(os.getenv("MAX_RETRIES", "3")))
     except ValueError:
         return 3
-
 
 def get_retry_base_delay() -> float:
     try:
