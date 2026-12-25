@@ -269,7 +269,7 @@ export default function DashboardPage() {
     <main>
         <h1>Serverless Event Processing System</h1>
         <p>
-            Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required: {" "} <strong>{health?.}</strong>
+            Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required: {" "} <strong>{health?.auth_required ? "yes" : "no"}</strong> | {" "} <a href={`${base}/metrics/prometheus`} target="_blank" rel="noreferrer">Promethe</a>
         </p>
         <div>
         <label>
