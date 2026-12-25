@@ -114,7 +114,16 @@ async def requeue_event(event_id : str, payload_override : Optional[Dict[str, An
     if target_url is not None:
         existing.target_url = target_url
     if api_key:
-        byok_
+        byok_secrets[event_id] = api_key
+        existing.has_byok = True
+    existing.status = "queued"
+    existing.attempts = 0
+    existing.error_message = None
+    existing.deliver_mode = "simulated"
+    store.in_flight_ids.add(event_id)
+    persist(existing)
+    await event_queue.put(existing)
+    return existing
 
 def get_dlq_items() -> List[EventRecord]:
     return store.dlq

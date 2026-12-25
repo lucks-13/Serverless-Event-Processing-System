@@ -16,6 +16,8 @@ REQUEST_COUNT = 0
 REQUEST_ERRORS = 0
 REQUEST_DURATION_SUM_SEC = 0.0
 
+class Rew
+
 def hydrate_from_db() -> None:
     db.init_db()
     for row in db.load_event_rows():
