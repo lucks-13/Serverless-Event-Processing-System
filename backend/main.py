@@ -156,7 +156,16 @@ async def replay_dlq_event(event_id: str):
 
 @app.post("/dlq/replay-all", dependencies=[Depends(require_admin_token)])
 async def replay_all_dlq_events():
-    dlq_
+    dlq_snapshot = list(get_dlq_items())
+    replayed_ids = []
+    for item in dlq_snapshot:
+        if await replay_dlq(item.event_id):
+            replayed_ids.append(item.event_id)
+    db.record_audit(
+        action = "dlq.replay_all",
+        actor_mode = get_app_mode(),
+        s
+    )
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
