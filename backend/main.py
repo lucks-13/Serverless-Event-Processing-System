@@ -1,13 +1,11 @@
-import asyncio
+import db
 import time
-from contextlib import asynccontextmanager
+import store
+import asyncio
 from typing import Optional
-
+from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-
-import db
-import store
 from config import get_app_mode, get_cors_origins
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
@@ -31,7 +29,7 @@ def hydrate_from_db() -> None:
             store.in_flight_ids.add(record.event_id)
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app : FastAPI):
     hydrate_from_db()
     task = asyncio.create_task(worker_loop())
     try:
@@ -43,19 +41,19 @@ async def lifespan(app: FastAPI):
         except asyncio.CancelledError:
             pass
 
-app = FastAPI(title="Serverless Event Processing System", lifespan=lifespan)
+app = FastAPI(title = "Serverless Event Processing System", lifespan = lifespan)
 
 origins = get_cors_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=origins != ["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins = origins,
+    allow_credentials = origins != ["*"],
+    allow_methods = ["*"],
+    allow_headers = ["*"]
 )
 
 @app.middleware("http")
-async def metrics_middleware(request: Request, call_next):
+async def metrics_middleware(request : Request, call_next):
     global REQUEST_COUNT, REQUEST_ERRORS, REQUEST_DURATION_SUM_SEC
     start = time.perf_counter()
     try:
@@ -75,7 +73,13 @@ async def metrics_middleware(request: Request, call_next):
 @app.get("/health")
 async def health():
     mode = get_app_mode()
-    return {"status": "ok", "mode": mode, "byok_supported": True, "auth_required": mode == "internal", "fallback_mode": "simulated"}
+    return {
+        "status" : "ok",
+        "mode" : mode,
+        "byok_supported" : True,
+        "auth_required" : mode == "internal",
+        "fallback_mode" : "simulated"
+    }
 
 @app.post("/events", status_code=202)
 async def ingest_event(payload: EventIn):
@@ -98,7 +102,7 @@ async def ingest_event(payload: EventIn):
         payload={**payload.payload, "routed_to": route_event(payload.event_type)},
         simulate_failure=payload.simulate_failure,
         target_url=safe_target_url,
-        has_byok=bool(payload.api_key)
+        has_byok=bool(payload.api_key),
     )
     await enqueue_event(record, api_key=payload.api_key)
     return {"status": "queued", "event_id": record.event_id, "record": record}
@@ -128,7 +132,7 @@ async def seed_demo():
         action="demo.seed",
         actor_mode=mode,
         target_id="demo-batch",
-        detail=f"seeded={len(results)} dup_check={dup_check['status']}"
+        detail=f"seeded={len(results)} dup_check={dup_check['status']}",
     )
     return {"seeded": results, "duplicate_demo": dup_check["status"]}
 
@@ -154,10 +158,10 @@ async def replay_dlq_event(event_id: str):
     if not ok:
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
     db.record_audit(
-        action = "dlq.replay",
-        actor_mode = get_app_mode(),
-        target_id = event_id,
-        detail = "requeued single DLQ item" 
+        action="dlq.replay",
+        actor_mode=get_app_mode(),
+        target_id=event_id,
+        detail="requeued single DLQ item",
     )
     return {"status": "requeued", "event_id": event_id}
 
@@ -169,27 +173,31 @@ async def replay_all_dlq_events():
         if await replay_dlq(item.event_id):
             replayed_ids.append(item.event_id)
     db.record_audit(
-        action = "dlq.replay_all",
-        actor_mode = get_app_mode(),
-        target_id = "dlq-batch",
-        detail = f"replayed = {len(replayed_ids)}"
+        action="dlq.replay_all",
+        actor_mode=get_app_mode(),
+        target_id="dlq-batch",
+        detail=f"replayed={len(replayed_ids)}",
     )
-    return {"status" : "requeued", "replayed_count" : len(replayed_ids), "event_ids" : replayed_ids}
+    return {
+        "status": "requeued",
+        "replayed_count": len(replayed_ids),
+        "event_ids": replayed_ids,
+    }
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
     removed = clear_dlq()
     db.record_audit(
-        action = "dlq.purge",
-        actor_mode = get_app_mode(),
-        target_id = "dlq-batch",
-        detail = f"removed_count = {removed}"
+        action="dlq.purge",
+        actor_mode=get_app_mode(),
+        target_id="dlq-batch",
+        detail=f"removed_count={removed}",
     )
     return {"status": "cleared", "removed_count": removed}
 
 @app.get("/audit", dependencies=[Depends(require_admin_token)])
-async def list_audit(limit : int = Query(default = 50, ge = 1, le = 500)):
-    return db.list_audit_rows(limit = limit)
+async def list_audit(limit: int = Query(default=50, ge=1, le=500)):
+    return db.list_audit_rows(limit=limit)
 
 @app.get("/metrics")
 async def get_metrics():
@@ -253,4 +261,7 @@ async def get_prometheus_metrics():
         "# TYPE http_request_duration_seconds_sum counter",
         f"http_request_duration_seconds_sum {REQUEST_DURATION_SUM_SEC:.6f}",
     ]
-    return Response(content = "\n".join(lines) + "\n", media_type = "text/plain;")
+    return Response(
+        content="\n".join(lines) + "\n",
+        media_type="text/plain; version=0.0.4",
+    )
