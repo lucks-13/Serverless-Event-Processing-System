@@ -147,6 +147,7 @@ export default function DashboardPage() {
         setMetrics(mData);
         setEvents(eData);
         setDlq(dData);
+        await loadAudit(adminHeaders());
         setNotice("");
       } catch {
         if (active) {
@@ -159,7 +160,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [base, statusFilter]);
+  }, [adminHeaders, base, loadAudit, statusFilter]);
 
   async function sendEvent(forceId?: string) {
     let parsed: Record<string, unknown> = {};
