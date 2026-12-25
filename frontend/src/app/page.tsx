@@ -39,8 +39,9 @@ type AuditEntry = {
     action: string;
     actor_mode: string;
     target_id?: string | null;
-    detail
-}
+    detail?: string | null;
+    created_at: string;
+};
 
 const DEFAULT_API =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -56,9 +57,11 @@ export default function DashboardPage() {
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
 
+  const [health, setHealth] = useState<HealthInfo | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [dlq, setDlq] = useState<EventRecord[]>([]);
+  const [audit, setAudit] = use
   const [notice, setNotice] = useState("");
 
   const base = apiUrl.replace(/\/+$/, "");
