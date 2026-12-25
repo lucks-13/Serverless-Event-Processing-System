@@ -401,7 +401,6 @@ export default function DashboardPage() {
                         <td>{entry.created_at}</td>
                     </tr>
                 ))}
-                
             </tbody>
         </table>
         ) }

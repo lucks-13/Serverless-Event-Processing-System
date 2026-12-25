@@ -3,3 +3,10 @@
 /.auto_git_push_config.json
 /.auto_git_push.log
 /setup-auto-git-push.ps1
+
+backend/venv/
+backend/__pycache__/
+backend/.pytest_cache/
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
