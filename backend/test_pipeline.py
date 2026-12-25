@@ -187,4 +187,7 @@ def test_audit_and_prometheus(monkeypatch):
                     headers = {"X-Admin-Token" : "ops-secret"}
                 )
                 assert replay_all.status_code == 200
-                assert replay_all.
+                assert replay_all.json()["replayed_count"] == 1
+                await wait_for_dlq(client, expected_count = 0)
+                audit_denied = await client.get("/audit")
+                audit_denied =
