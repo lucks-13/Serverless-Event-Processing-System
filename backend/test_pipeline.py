@@ -154,18 +154,18 @@ def test_audit_and_prometheus(monkeypatch):
         monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "false")
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as client:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 seed_res = await client.post(
                     "/demo/seed",
-                    headers={"X-Admin-Token": "ops-secret"},
+                    headers = {"X-Admin-Token" : "ops-secret"}
                 )
                 assert seed_res.status_code == 202
-                dlq = await wait_for_dlq(client, expected_count=1)
+                dlq = await wait_for_dlq(client, expected_count = 1)
                 assert len(dlq) == 1
                 replay_all = await client.post(
                     "/dlq/replay-all",
-                    headers={"X-Admin-Token": "ops-secret"},
+                    headers = {"X-Admin-Token": "ops-secret"}
                 )
                 assert replay_all.status_code == 200
                 assert replay_all.json()["replayed_count"] == 1
@@ -174,7 +174,7 @@ def test_audit_and_prometheus(monkeypatch):
                 assert audit_denied.status_code == 401
                 audit_res = await client.get(
                     "/audit",
-                    headers={"X-Admin-Token": "ops-secret"},
+                    headers={"X-Admin-Token" : "ops-secret"}
                 )
                 assert audit_res.status_code == 200
                 actions = [row["action"] for row in audit_res.json()]
