@@ -136,10 +136,7 @@ async def seed_demo():
     return {"seeded" : results, "duplicate_demo" : dup_check["status"]}
 
 @app.get("/events")
-async def list_events(
-    status: Optional[str] = Query(default=None),
-    event_type: Optional[str] = Query(default=None),
-):
+async def list_events(status : Optional[str] = Query(default=None), event_type : Optional[str] = Query(default=None)):
     items = list(store.events.values())
     if status:
         items = [r for r in items if r.status == status]
@@ -151,20 +148,20 @@ async def list_events(
 async def list_dlq():
     return get_dlq_items()
 
-@app.post("/dlq/{event_id}/replay", dependencies=[Depends(require_admin_token)])
-async def replay_dlq_event(event_id: str):
+@app.post("/dlq/{event_id}/replay", dependencies = [Depends(require_admin_token)])
+async def replay_dlq_event(event_id : str):
     ok = await replay_dlq(event_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Event not found in DLQ")
+        raise HTTPException(status_code = 404, detail = "Event not found in DLQ")
     db.record_audit(
-        action="dlq.replay",
-        actor_mode=get_app_mode(),
-        target_id=event_id,
-        detail="requeued single DLQ item",
+        action = "dlq.replay",
+        actor_mode = get_app_mode(),
+        target_id = event_id,
+        detail = "requeued single DLQ item"
     )
-    return {"status": "requeued", "event_id": event_id}
+    return {"status" : "requeued", "event_id" : event_id}
 
-@app.post("/dlq/replay-all", dependencies=[Depends(require_admin_token)])
+@app.post("/dlq/replay-all", dependencies = [Depends(require_admin_token)])
 async def replay_all_dlq_events():
     dlq_snapshot = list(get_dlq_items())
     replayed_ids = []
@@ -172,31 +169,31 @@ async def replay_all_dlq_events():
         if await replay_dlq(item.event_id):
             replayed_ids.append(item.event_id)
     db.record_audit(
-        action="dlq.replay_all",
-        actor_mode=get_app_mode(),
-        target_id="dlq-batch",
-        detail=f"replayed={len(replayed_ids)}",
+        action = "dlq.replay_all",
+        actor_mode = get_app_mode(),
+        target_id = "dlq-batch",
+        detail = f"replayed = {len(replayed_ids)}"
     )
     return {
-        "status": "requeued",
-        "replayed_count": len(replayed_ids),
-        "event_ids": replayed_ids,
+        "status" : "requeued",
+        "replayed_count" : len(replayed_ids),
+        "event_ids" : replayed_ids
     }
 
-@app.delete("/dlq", dependencies=[Depends(require_admin_token)])
+@app.delete("/dlq", dependencies = [Depends(require_admin_token)])
 async def purge_dlq():
     removed = clear_dlq()
     db.record_audit(
-        action="dlq.purge",
-        actor_mode=get_app_mode(),
-        target_id="dlq-batch",
-        detail=f"removed_count={removed}",
+        action = "dlq.purge",
+        actor_mode = get_app_mode(),
+        target_id = "dlq-batch",
+        detail = f"removed_count = {removed}",
     )
-    return {"status": "cleared", "removed_count": removed}
+    return {"status" : "cleared", "removed_count" : removed}
 
-@app.get("/audit", dependencies=[Depends(require_admin_token)])
-async def list_audit(limit: int = Query(default=50, ge=1, le=500)):
-    return db.list_audit_rows(limit=limit)
+@app.get("/audit", dependencies = [Depends(require_admin_token)])
+async def list_audit(limit : int = Query(default = 50, ge = 1, le = 500)):
+    return db.list_audit_rows(limit = limit)
 
 @app.get("/metrics")
 async def get_metrics():
@@ -211,15 +208,15 @@ async def get_metrics():
         else 0.0
     )
     return {
-        "total_events": len(records),
-        "processed": processed,
-        "retrying": retrying,
-        "queued": queued,
-        "failed_dlq": failed_dlq,
-        "dlq_size": len(store.dlq),
-        "in_flight": len(store.in_flight_ids),
-        "unique_processed_ids": len(store.processed_ids),
-        "avg_attempts": avg_attempts,
+        "total_events" : len(records),
+        "processed" : processed,
+        "retrying" : retrying,
+        "queued" : queued,
+        "failed_dlq" : failed_dlq,
+        "dlq_size" : len(store.dlq),
+        "in_flight" : len(store.in_flight_ids),
+        "unique_processed_ids" : len(store.processed_ids),
+        "avg_attempts" : avg_attempts,
     }
 
 @app.get("/metrics/prometheus")
