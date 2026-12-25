@@ -235,7 +235,13 @@ export default function DashboardPage() {
             method: "POST",
             headers: adminHeaders(),
         });
-        if ()
+        if (!res.ok) {
+            setNotice(`Replay all failed (${res.status})`)
+            return;
+        }
+        const data = await res.json();
+        setNotice(`Requeued ${data.replayed_count} DLQ items`);
+        set
     }
   }
 
