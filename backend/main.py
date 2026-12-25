@@ -127,7 +127,7 @@ async def seed_demo():
         action="demo.seed",
         actor_mode=mode,
         target_id="demo-batch",
-        detail=f"seeded={len(results)} dup_ch"
+        detail=f"seeded={len(results)} dup_check={dup_check['status']}"
     )
     return {"seeded": results, "duplicate_demo": dup_check["status"]}
 
@@ -153,6 +153,8 @@ async def replay_dlq_event(event_id: str):
     if not ok:
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
     return {"status": "requeued", "event_id": event_id}
+
+@app.post("/dlq/replay-all")
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
