@@ -98,7 +98,7 @@ async def replay_dlq(event_id : str) -> bool:
             return True
     return False
 
-async def requeue_event(event_)
+async def requeue_event(event_id : str, payload_override : Optional[Dict[str, Any]] = None, target_url : Optional[str] = None, api_key : Optional[])
 
 def get_dlq_items() -> List[EventRecord]:
     return store.dlq
