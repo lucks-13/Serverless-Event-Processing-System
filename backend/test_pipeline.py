@@ -169,4 +169,9 @@ def test_audit_and_prometheus(monkeypatch):
     async def run():
         monkeypatch.setenv("APP_MODE", "internal")
         monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
-        monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "")
+        monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "false")
+
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app = app)
+            async with AsyncClient()
