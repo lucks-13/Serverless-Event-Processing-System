@@ -318,15 +318,13 @@ export default function DashboardPage() {
           <input type = "password" value = {apiKey} onChange = {(e) => setApiKey(e.target.value)} />
         </label>
       </div>
-
       <div>
         <button type = "button" onClick = {() => void sendEvent()}>Send Event</button>{" "}
         <button type = "button" onClick = {() => void sendEvent(eventId)}>Send Duplicate</button>
       </div>
-
       <hr />
-
       <h2>Dead Letter Queue ({dlq.length})</h2>
+      <button type="button" onClick={() => void replayAllDlq()}></button>
       <button type = "button" onClick = {() => void clearDlq()}>Purge DLQ</button>
       {dlq.length === 0 ? (
         <p>No failed events in DLQ.</p>
