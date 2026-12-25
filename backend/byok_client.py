@@ -4,13 +4,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
-
-def post_json_sync(
-    url: str,
-    body: Dict[str, Any],
-    api_key: Optional[str],
-    timeout_sec: float = 4.0,
-) -> Tuple[bool, str]:
+def post_json_sync(url: str, body: Dict[str, Any], api_key: Optional[str], timeout_sec: float = 4.0) -> Tuple[bool, str]:
     headers = {
         "Content-Type" : "application/json",
         "User-Agent" : "EventProcessor-BYOK/1.0",
@@ -18,8 +12,7 @@ def post_json_sync(
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
         headers["X-API-Key"] = api_key
-
-    req = urllib.request.Request(url=url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
+    req = urllib.request.Request(url = url, data = json.dumps(body).encode("utf-8"), headers = headers, method = "POST")
     try:
         with urllib.request.urlopen(req, timeout = timeout_sec) as resp:
             if 200 <= resp.status < 300:

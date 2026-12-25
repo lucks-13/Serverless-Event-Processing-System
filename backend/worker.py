@@ -1,10 +1,10 @@
-import asyncio
-from typing import Dict, List, Optional
-
 import db
 import store
+import asyncio
 from byok_client import deliver_event
+from config import get_max_retries, get_retry_base_delay
 from models import EventRecord
+from typing import Dict, List, Optional
 
 max_retries = 3
 event_queue: asyncio.Queue[EventRecord] = asyncio.Queue()
@@ -52,10 +52,12 @@ async def process_once(record: EventRecord) -> None:
         record.error_message = f"Fallback used: {fallback_reason}"
 
 async def worker_loop() -> None:
+    retries = get_max_retries()
+    base_delay = get_retry_base_delay()
     while True:
         record = await event_queue.get()
         try:
-            for attempt in range(1, max_retries + 1):
+            for attempt in range(1, retries + 1):
                 record.attempts = attempt
                 try:
                     await process_once(record)
@@ -69,10 +71,10 @@ async def worker_loop() -> None:
                     break
                 except Exception as exc:
                     record.error_message = str(exc)
-                    if attempt < max_retries:
+                    if attempt < retries:
                         record.status = "retrying"
                         persist(record)
-                        await asyncio.sleep(0.2 * attempt)
+                        await asyncio.sleep(base_delay * attempt)
                     else:
                         record.status = "failed_dlq"
                         store.in_flight_ids.discard(record.event_id)
