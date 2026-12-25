@@ -61,15 +61,23 @@ export default function DashboardPage() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [dlq, setDlq] = useState<EventRecord[]>([]);
-  const [audit, setAudit] = use
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [notice, setNotice] = useState("");
 
   const base = apiUrl.replace(/\/+$/, "");
 
-  function adminHeaders(): HeadersInit {
+  const adminHeaders = useCallback((): HeadersInit => {
     const token = adminToken.trim();
     return token ? { "X-Admin-Token": token } : {};
-  }
+  }, [adminToken]);
+
+  const loadAudit = useCallback(
+    async (headers: HeadersInit) => {
+        try {
+            const res = await fetch
+        }
+    }
+  )
 
   const refresh = useCallback(async () => {
     try {
