@@ -100,19 +100,22 @@ export default function DashboardPage() {
         setNotice("Backend returned an error");
         return;
       }
-      const [mData, eData, dData] = await Promise.all([
+      const [hData, mData, eData, dData] = await Promise.all([
+        hRes.json(),
         mRes.json(),
         eRes.json(),
         dRes.json(),
       ]);
+      setHealth(hData);
       setMetrics(mData);
       setEvents(eData);
       setDlq(dData);
+      await loadAudit(adminHeaders());
       setNotice("");
     } catch {
       setNotice("Backend unreachable");
     }
-  }, [base, statusFilter]);
+  }, [adminHeaders, base, loadAudit, statusFilter]);
 
   useEffect(() => {
     let active = true;
@@ -122,7 +125,7 @@ export default function DashboardPage() {
         const q = statusFilter
           ? `?status=${encodeURIComponent(statusFilter)}`
           : "";
-        const [mRes, eRes, dRes] = await Promise.all([
+        const [hResmRes, eRes, dRes] = await Promise.all([
           fetch(`${base}/metrics`),
           fetch(`${base}/events${q}`),
           fetch(`${base}/dlq`),
