@@ -8,12 +8,12 @@ from typing import Any, Dict, List, Optional
 DEFAULT_DB_PATH = Path(__file__).with_name("events.db")
 DB_PATH = Path(os.getenv("EVENTS_DB_PATH", str(DEFAULT_DB_PATH)))
 
-def _connect() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    return sqlite3.connect(DB_PATH, timeout=10.0)
+def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents = True, exist_ok = True)
+    return sqlite3.connect(DB_PATH, timeout = 10.0)
 
 def init_db() -> None:
-    with _connect() as conn:
+    with connect() as conn:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute(
@@ -40,14 +40,8 @@ def init_db() -> None:
             """
         )
 
-def save_event_row(
-    event_id: str,
-    event_type: str,
-    status: str,
-    attempts: int,
-    record: Dict[str, Any],
-) -> None:
-    with _connect() as conn:
+def save_event_row(event_id : str, event_type : str, status : str, attempts : int, record : Dict[str, Any]) -> None:
+    with connect() as conn:
         conn.execute(
             """
             INSERT INTO events (event_id, event_type, status, attempts, record_json)
@@ -57,25 +51,20 @@ def save_event_row(
                 attempts = excluded.attempts,
                 record_json = excluded.record_json
             """,
-            (event_id, event_type, status, attempts, json.dumps(record)),
+            (event_id, event_type, status, attempts, json.dumps(record))
         )
 
 def load_event_rows() -> List[Dict[str, Any]]:
     if not DB_PATH.exists():
         return []
-    with _connect() as conn:
+    with connect() as conn:
         rows = conn.execute("SELECT record_json FROM events").fetchall()
     return [json.loads(row[0]) for row in rows]
 
-def record_audit(
-    action: str,
-    actor_mode: str,
-    target_id: Optional[str] = None,
-    detail: Optional[str] = None,
-) -> None:
+def record_audit(action : str, actor_mode : str, target_id : Optional[str] = None, detail : Optional[str] = None) -> None:
     init_db()
     ts = datetime.now(timezone.utc).isoformat()
-    with _connect() as conn:
+    with connect() as conn:
         conn.execute(
             """
             INSERT INTO audit_log (action, actor_mode, target_id, detail, created_at)
@@ -84,10 +73,10 @@ def record_audit(
             (action, actor_mode, target_id, detail, ts),
         )
 
-def list_audit_rows(limit: int = 50) -> List[Dict[str, Any]]:
+def list_audit_rows(limit : int = 50) -> List[Dict[str, Any]]:
     if not DB_PATH.exists():
         return []
-    with _connect() as conn:
+    with connect() as conn:
         rows = conn.execute(
             """
             SELECT id, action, actor_mode, target_id, detail, created_at
@@ -95,16 +84,16 @@ def list_audit_rows(limit: int = 50) -> List[Dict[str, Any]]:
             ORDER BY id DESC
             LIMIT ?
             """,
-            (limit,),
+            (limit)
         ).fetchall()
     return [
         {
-            "id": r[0],
-            "action": r[1],
-            "actor_mode": r[2],
-            "target_id": r[3],
-            "detail": r[4],
-            "created_at": r[5],
+            "id" : r[0],
+            "action" : r[1],
+            "actor_mode" : r[2],
+            "target_id" : r[3],
+            "detail" : r[4],
+            "created_at" : r[5],
         }
         for r in rows
     ]
