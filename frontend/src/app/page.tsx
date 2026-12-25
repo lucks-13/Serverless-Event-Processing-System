@@ -379,7 +379,18 @@ export default function DashboardPage() {
       {audit.length === 0 ? (
         <p>No audit records visible (requires admin access in internal mode).</p>
       ) : (
-        <t
+        <table border={1} cellPadding={4}>
+            <thead>
+                <tr>
+                <th>ID</th>
+                <th>Action</th>
+                <th>Mode</th>
+                <th>Target</th>
+                <th>Detail</th>
+                <th>Time</th>
+                </tr>
+            </thead>
+        </table>
 
         ) }
     </main>
