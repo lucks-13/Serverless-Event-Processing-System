@@ -1,22 +1,20 @@
-import asyncio
-import pytest
-from httpx import ASGITransport, AsyncClient
-
 import db
 import store
 import worker
+import pytest
+import asyncio
 from main import app
 from worker import worker_loop
+from httpx import ASGITransport, AsyncClient
 
-
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse = True)
 def reset_store(tmp_path, monkeypatch):
     test_db = tmp_path / "test_events.db"
     monkeypatch.setattr(db, "DB_PATH", test_db)
-    monkeypatch.delenv("APP_MODE", raising=False)
-    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
-    monkeypatch.delenv("ALLOW_PRIVATE_TARGETS", raising=False)
-    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    monkeypatch.delenv("APP_MODE", raising = False)
+    monkeypatch.delenv("ADMIN_TOKEN", raising = False)
+    monkeypatch.delenv("ALLOW_PRIVATE_TARGETS", raising = False)
+    monkeypatch.delenv("CORS_ORIGINS", raising = False)
     db.init_db()
     store.processed_ids.clear()
     store.in_flight_ids.clear()
@@ -25,8 +23,7 @@ def reset_store(tmp_path, monkeypatch):
     worker.byok_secrets.clear()
     worker.event_queue = asyncio.Queue()
 
-
-async def wait_for_dlq(client: AsyncClient, expected_count: int, timeout_sec: float = 3.0):
+async def wait_for_dlq(client : AsyncClient, expected_count : int, timeout_sec : float = 3.0):
     deadline = asyncio.get_running_loop().time() + timeout_sec
     last_dlq = []
     while True:
@@ -38,34 +35,31 @@ async def wait_for_dlq(client: AsyncClient, expected_count: int, timeout_sec: fl
             return last_dlq
         await asyncio.sleep(0.1)
 
-
 def test_ingest_duplicate_dlq_and_replay():
     async def run():
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as client:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 res = await client.post(
                     "/events",
                     json={
-                        "event_id": "evt-1",
-                        "event_type": "order.created",
-                        "payload": {"amt": 10},
-                        "api_key": "secret-test-key",
-                    },
+                        "event_id" : "evt-1",
+                        "event_type" : "order.created",
+                        "payload" : {"amt": 10},
+                        "api_key" : "secret-test-key"
+                    }
                 )
                 assert res.status_code == 202
                 assert res.json()["status"] == "queued"
                 assert res.json()["record"]["has_byok"] is True
                 assert "api_key" not in res.json()["record"]
-
                 await asyncio.sleep(0.35)
                 metrics = (await client.get("/metrics")).json()
                 assert metrics["processed"] == 1
-
                 dup = await client.post(
                     "/events",
-                    json={"event_id": "evt-1", "event_type": "order.created", "payload": {"amt": 10}},
+                    json = {"event_id" : "evt-1", "event_type" : "order.created", "payload": {"amt": 10}},
                 )
                 assert dup.status_code == 202
                 assert dup.json()["status"] == "duplicate"
@@ -79,7 +73,6 @@ def test_ingest_duplicate_dlq_and_replay():
                     json={"event_id": "evt-fail", "event_type": "iot.alert", "simulate_failure": True},
                 )
                 assert fail_res.status_code == 202
-
                 dlq = await wait_for_dlq(client, expected_count=1)
                 assert len(dlq) == 1
                 assert dlq[0]["event_id"] == "evt-fail"
@@ -92,9 +85,7 @@ def test_ingest_duplicate_dlq_and_replay():
             worker_task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
-
     asyncio.run(run())
-
 
 def test_demo_seed_and_dlq_clear():
     async def run():
@@ -110,11 +101,9 @@ def test_demo_seed_and_dlq_clear():
                     item["event_id"] == "demo-dlq-303" and item["status"] == "queued"
                     for item in seed_body["seeded"]
                 )
-
                 dlq = await wait_for_dlq(client, expected_count=1)
                 assert len(dlq) == 1
                 assert dlq[0]["event_id"] == "demo-dlq-303"
-
                 cleared = await client.delete("/dlq")
                 assert cleared.status_code == 200
                 assert cleared.json()["removed_count"] == 1
@@ -123,9 +112,7 @@ def test_demo_seed_and_dlq_clear():
             worker_task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
-
     asyncio.run(run())
-
 
 def test_auth(monkeypatch):
     async def run():
@@ -138,11 +125,9 @@ def test_auth(monkeypatch):
             async with AsyncClient(transport=transport, base_url="http://test") as client:
                 missing_cfg = await client.post("/demo/seed")
                 assert missing_cfg.status_code == 503
-
                 monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
                 unauthorized = await client.post("/demo/seed")
                 assert unauthorized.status_code == 401
-
                 blocked_url = await client.post(
                     "/events",
                     json={
@@ -162,7 +147,6 @@ def test_auth(monkeypatch):
             worker_task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
-
     asyncio.run(run())
 
 def test_audit_and_prometheus(monkeypatch):
@@ -170,30 +154,29 @@ def test_audit_and_prometheus(monkeypatch):
         monkeypatch.setenv("APP_MODE", "internal")
         monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
         monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "false")
-
         worker_task = asyncio.create_task(worker_loop())
         try:
-            transport = ASGITransport(app = app)
-            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
                 seed_res = await client.post(
                     "/demo/seed",
-                    headers = {"X-Admin-Token" : "ops-secret"}
+                    headers={"X-Admin-Token": "ops-secret"},
                 )
                 assert seed_res.status_code == 202
-                dlq = await wait_for_dlq(client, expected_count = 1)
+                dlq = await wait_for_dlq(client, expected_count=1)
                 assert len(dlq) == 1
                 replay_all = await client.post(
                     "/dlq/replay-all",
-                    headers = {"X-Admin-Token" : "ops-secret"}
+                    headers={"X-Admin-Token": "ops-secret"},
                 )
                 assert replay_all.status_code == 200
                 assert replay_all.json()["replayed_count"] == 1
-                await wait_for_dlq(client, expected_count = 0)
+                await wait_for_dlq(client, expected_count=0)
                 audit_denied = await client.get("/audit")
                 assert audit_denied.status_code == 401
                 audit_res = await client.get(
                     "/audit",
-                    headers = {"X-Admin-Token" : "ops-secret"}
+                    headers={"X-Admin-Token": "ops-secret"},
                 )
                 assert audit_res.status_code == 200
                 actions = [row["action"] for row in audit_res.json()]

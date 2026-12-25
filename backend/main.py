@@ -216,7 +216,7 @@ async def get_metrics():
         "dlq_size" : len(store.dlq),
         "in_flight" : len(store.in_flight_ids),
         "unique_processed_ids" : len(store.processed_ids),
-        "avg_attempts" : avg_attempts,
+        "avg_attempts" : avg_attempts
     }
 
 @app.get("/metrics/prometheus")
@@ -258,6 +258,6 @@ async def get_prometheus_metrics():
         f"http_request_duration_seconds_sum {REQUEST_DURATION_SUM_SEC:.6f}",
     ]
     return Response(
-        content="\n".join(lines) + "\n",
-        media_type="text/plain; version=0.0.4",
+        content = "\n".join(lines) + "\n",
+        media_type = "text/plain; version = 0.0.4",
     )
