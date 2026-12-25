@@ -267,10 +267,11 @@ export default function DashboardPage() {
 
   return (
     <main>
-        <h1>Serverless Event Processing System</h1>
-        <p>
-            Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required: {" "} <strong>{health?.auth_required ? "yes" : "no"}</strong> | {" "} <a href={`${base}/metrics/prometheus`} target="_blank" rel="noreferrer">Promethe</a>
-        </p>
+      <h1>Serverless Event Processing System</h1>
+      <p>
+        Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required:{" "} <strong>{health?.auth_required ? "yes" : "no"}</strong> |{" "}
+        <a href={`${base}/metrics/prometheus`} target="_blank" rel="noreferrer">Prometheus metrics</a>
+      </p>
         <div>
         <label>
           Backend URL : {" "}
@@ -283,16 +284,11 @@ export default function DashboardPage() {
         <button type = "button" onClick = {() => void refresh()}>Refresh</button>{" "}
         <button type = "button" onClick = {() => void seedDemo()}>Seed Demo</button>
       </div>
-
       {notice && <p>{notice}</p>}
-
       <hr />
-
       <h2>Metrics</h2>
       <pre>{JSON.stringify(metrics ?? {}, null, 2)}</pre>
-
       <hr />
-
       <h2>Ingest Event</h2>
       <div>
         <label>
@@ -311,7 +307,6 @@ export default function DashboardPage() {
       <div>
         <textarea rows = {3} cols = {50} value = {payloadText} onChange = {(e) => setPayloadText(e.target.value)} />
       </div>
-
       <h3>BYOK Target</h3>
       <div>
         <label>
