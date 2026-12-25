@@ -268,7 +268,9 @@ export default function DashboardPage() {
   return (
     <main>
         <h1>Serverless Event Processing System</h1>
-
+        <p>
+            Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required: {" "} <strong>{health?.}</strong>
+        </p>
         <div>
         <label>
           Backend URL : {" "}
