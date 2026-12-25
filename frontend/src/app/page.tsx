@@ -96,7 +96,7 @@ export default function DashboardPage() {
         fetch(`${base}/events${q}`),
         fetch(`${base}/dlq`),
       ]);
-      if (!mRes.ok || !eRes.ok || !dRes.ok) {
+      if (!hRes.ok || !mRes.ok || !eRes.ok || !dRes.ok) {
         setNotice("Backend returned an error");
         return;
       }
@@ -222,7 +222,7 @@ export default function DashboardPage() {
         method: "POST",
         headers: adminHeaders(),
       });
-      setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id}`);
+      setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id} ($)`);
       setTimeout(() => void refresh(), 700);
     } catch {
       setNotice("Backend unreachable");
