@@ -174,12 +174,21 @@ async def replay_all_dlq_events():
         target_id = "dlq-batch",
         detail = f"replayed = {len(replayed_ids)}"
     )
-    return {"status" : "requeued", "replayed_count" : len(replayed_ids), }
+    return {"status" : "requeued", "replayed_count" : len(replayed_ids), "event_ids" : replayed_ids}
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
     removed = clear_dlq()
+    db.record_audit(
+        action = "dlq.purge",
+        actor_mode = get_app_mode(),
+        target_id = "dlq-batch",
+        detail = f"removed_count = {removed}"
+    )
     return {"status": "cleared", "removed_count": removed}
+
+@app.get("/audit", dependencies=[Depends(require_admin_token)])
+async def list_audit(limit : int = Query(default = 50, ge = 1, l))
 
 @app.get("/metrics")
 async def get_metrics():
