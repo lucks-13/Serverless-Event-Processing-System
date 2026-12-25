@@ -107,34 +107,33 @@ async def ingest_event(payload : EventIn):
     await enqueue_event(record, api_key = payload.api_key)
     return {"status" : "queued", "event_id" : record.event_id, "record" : record}
 
-@app.post("/demo/seed", status_code=202, dependencies=[Depends(require_admin_token)])
+@app.post("/demo/seed", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def seed_demo():
     mode = get_app_mode()
     results = []
     for item in get_demo_events():
         if store.is_duplicate(item.event_id):
-            results.append({"event_id": item.event_id, "status": "duplicate"})
+            results.append({"event_id" : item.event_id, "status" : "duplicate"})
             continue
         safe_target_url = validate_target_url(item.target_url)
         record = EventRecord(
-            event_id=item.event_id,
-            event_type=item.event_type,
-            payload={**item.payload, "routed_to": route_event(item.event_type)},
-            simulate_failure=item.simulate_failure,
-            target_url=safe_target_url,
-            has_byok=bool(item.api_key),
+            event_id = item.event_id,
+            event_type = item.event_type,
+            payload = {**item.payload, "routed_to" : route_event(item.event_type)},
+            simulate_failure = item.simulate_failure,
+            target_url = safe_target_url,
+            has_byok = bool(item.api_key)
         )
-        await enqueue_event(record, api_key=item.api_key)
-        results.append({"event_id": record.event_id, "status": "queued"})
-
+        await enqueue_event(record, api_key = item.api_key)
+        results.append({"event_id" : record.event_id, "status" : "queued"})
     dup_check = await ingest_event(get_demo_events()[0])
     db.record_audit(
-        action="demo.seed",
-        actor_mode=mode,
-        target_id="demo-batch",
-        detail=f"seeded={len(results)} dup_check={dup_check['status']}",
+        action = "demo.seed",
+        actor_mode = mode,
+        target_id = "demo-batch",
+        detail = f"seeded = {len(results)} dup_check = {dup_check['status']}"
     )
-    return {"seeded": results, "duplicate_demo": dup_check["status"]}
+    return {"seeded" : results, "duplicate_demo" : dup_check["status"]}
 
 @app.get("/events")
 async def list_events(
