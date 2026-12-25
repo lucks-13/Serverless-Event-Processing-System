@@ -167,4 +167,6 @@ def test_auth(monkeypatch):
 
 def test_audit_and_prometheus(monkeypatch):
     async def run():
-        
+        monkeypatch.setenv("APP_MODE", "internal")
+        monkeypatch.setenv("ADMIN_TOKEN", "ops-secret")
+        monkeypatch.setenv("ALLOW_PRIVATE_TARGETS", "")
