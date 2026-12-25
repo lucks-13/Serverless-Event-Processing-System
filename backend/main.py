@@ -130,7 +130,14 @@ async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = No
         simulate_failure = req.simulate_failure
     )
     if not record:
-        raise HTTPException
+        raise HTTPException(status_code = 404, detail = "Event not found")
+    db.record_audit(
+        action = "event.requeue",
+        actor_mode = get_app_mode(),
+        target_id = event_id,
+        detail = f"simulate_failure = {req.simulate_failure} has_byok = {bool(req.api_key)}"
+    )
+    return {"status" : "queued", "event_id" : event_id, ""}
 
 @app.post("/demo/seed", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def seed_demo():
