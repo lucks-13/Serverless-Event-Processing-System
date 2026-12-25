@@ -218,4 +218,7 @@ async def get_metrics():
 @app.get("/metrics/prometheus")
 async def get_prometheus_metrics():
     records = list(store.events.values())
-    processed = 
+    processed = sum(1 for r in records if r.status == "processed")
+    failed_dlq = sum(1 for r in records if r.status == "failed_dlq")
+    retrying = sum(1 for r in records if r.status == "retrying")
+    queued 
