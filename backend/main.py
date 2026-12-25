@@ -116,6 +116,13 @@ async def ingest_event(payload : EventIn):
 @app.post("/events/{event_id}/requeue", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = None):
     req = body or RequeueIn()
+    try:
+        safe_target_url = (
+            validate_target_url(req.target_url) if req.target_url is not None else None
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code = 422, detail = str(exc)) from exc
+    record = await requeue_
 
 @app.post("/demo/seed", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def seed_demo():
