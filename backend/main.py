@@ -70,7 +70,7 @@ async def metrics_middleware(request: Request, call_next):
     REQUEST_DURATION_SUM_SEC += elapsed
     if response.status_code >= 500:
         REQUEST_ERRORS += 1
-    return request
+    return response
 
 @app.get("/health")
 async def health():
