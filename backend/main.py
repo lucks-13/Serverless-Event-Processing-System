@@ -164,7 +164,7 @@ async def replay_all_dlq_events():
     db.record_audit(
         action = "dlq.replay_all",
         actor_mode = get_app_mode(),
-        s
+        sh
     )
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
@@ -195,3 +195,5 @@ async def get_metrics():
         "unique_processed_ids": len(store.processed_ids),
         "avg_attempts": avg_attempts,
     }
+
+@app.get("/metrics/promoters/aretrying")
