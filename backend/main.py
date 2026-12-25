@@ -16,7 +16,11 @@ REQUEST_COUNT = 0
 REQUEST_ERRORS = 0
 REQUEST_DURATION_SUM_SEC = 0.0
 
-class Rew
+class RequeueIn(BaseModel):
+    payload : Optional[Dict[str, Any]] = None
+    target_url : Optional[str] = None
+    api_key : Optional[str] = None
+    simulate_failure : bool = False
 
 def hydrate_from_db() -> None:
     db.init_db()
@@ -108,6 +112,8 @@ async def ingest_event(payload : EventIn):
     )
     await enqueue_event(record, api_key = payload.api_key)
     return {"status" : "queued", "event_id" : record.event_id, "record" : record}
+
+@app.post("/events/{event_id}/requeue", status_code = 202, dependencies = [Depends])
 
 @app.post("/demo/seed", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def seed_demo():
