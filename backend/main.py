@@ -122,7 +122,15 @@ async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = No
         )
     except ValueError as exc:
         raise HTTPException(status_code = 422, detail = str(exc)) from exc
-    record = await requeue_
+    record = await requeue_event(
+        event_id = event_id,
+        payload_override = req.payload,
+        target_url = safe_target_url,
+        api_key = req.api_key,
+        simulate_failure = req.simulate_failure
+    )
+    if not record:
+        raise HTTPException
 
 @app.post("/demo/seed", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def seed_demo():
