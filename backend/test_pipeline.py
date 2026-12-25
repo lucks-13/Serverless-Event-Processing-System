@@ -179,4 +179,9 @@ def test_audit_and_prometheus(monkeypatch):
                     "/demo/seed",
                     headers = {"X-Admin-Token" : "ops-secret"}
                 )
-                assert seed
+                assert seed_res.status_code == 202
+                dlq = await wait_for_dlq(client, expected_count = 1)
+                assert len(dlq) == 1
+                replay_all = await client.post(
+                    "/dl"
+                )
