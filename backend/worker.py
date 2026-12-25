@@ -98,6 +98,8 @@ async def replay_dlq(event_id : str) -> bool:
             return True
     return False
 
+async def requeue_event(event_)
+
 def get_dlq_items() -> List[EventRecord]:
     return store.dlq
 
