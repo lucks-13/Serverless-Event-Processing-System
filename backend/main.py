@@ -154,7 +154,9 @@ async def replay_dlq_event(event_id: str):
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
     return {"status": "requeued", "event_id": event_id}
 
-@app.post("/dlq/replay-all")
+@app.post("/dlq/replay-all", dependencies=[Depends(require_admin_token)])
+async def replay_all_dlq_events():
+    dlq_
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
