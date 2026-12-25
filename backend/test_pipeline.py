@@ -174,4 +174,9 @@ def test_audit_and_prometheus(monkeypatch):
         worker_task = asyncio.create_task(worker_loop())
         try:
             transport = ASGITransport(app = app)
-            async with AsyncClient()
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                seed_res = await client.post(
+                    "/demo/seed",
+                    headers = {"X-Admin-Token" : "ops-secret"}
+                )
+                assert seed
