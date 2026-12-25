@@ -393,12 +393,17 @@ export default function DashboardPage() {
             <tbody>
                 {audit.map((entry) => (
                     <tr key = {entry.id}>
-                        <td>{entry}</td>
+                        <td>{entry.id}</td>
+                        <td>{entry.action}</td>
+                        <td>{entry.actor_mode}</td>
+                        <td>{entry.target_id || "-"}</td>
+                        <td>{entry.detail || "-"}</td>
+                        <td>{entry.created_at}</td>
                     </tr>
                 ))}
+                
             </tbody>
         </table>
-
         ) }
     </main>
   );
