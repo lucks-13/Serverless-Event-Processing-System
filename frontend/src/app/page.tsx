@@ -74,7 +74,14 @@ export default function DashboardPage() {
   const loadAudit = useCallback(
     async (headers: HeadersInit) => {
         try {
-            const res = await fetch
+            const res = await fetch(`${base}/audit?limit=25`, { headers });
+            if (res.ok) {
+                setAudit(await res.json());
+            } else {
+                setAudit([]);
+            }
+        } catch {
+            
         }
     }
   )
