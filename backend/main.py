@@ -221,4 +221,9 @@ async def get_prometheus_metrics():
     processed = sum(1 for r in records if r.status == "processed")
     failed_dlq = sum(1 for r in records if r.status == "failed_dlq")
     retrying = sum(1 for r in records if r.status == "retrying")
-    queued 
+    queued = sum(1 for r in records if r.status == "queued")
+    sim_count = sum(1 for r in records if r.delivery_mode == "simulated")
+    ext_count = sum(1 for r in records if r.delivery_mode == "external")
+    fallback_count = sum(1 for r in records if r.delivery_mode == "simulated_fallback")
+
+    l
