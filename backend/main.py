@@ -153,7 +153,12 @@ async def replay_dlq_event(event_id: str):
     ok = await replay_dlq(event_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Event not found in DLQ")
-    
+    db.record_audit(
+        action = "dlq.replay",
+        actor_mode = get_app_mode(),
+        target_id = event_id,
+        detail = "requeued single DLQ item" 
+    )
     return {"status": "requeued", "event_id": event_id}
 
 @app.post("/dlq/replay-all", dependencies=[Depends(require_admin_token)])
@@ -166,9 +171,10 @@ async def replay_all_dlq_events():
     db.record_audit(
         action = "dlq.replay_all",
         actor_mode = get_app_mode(),
-        target_id = event_id,
-        detail = "requeued single DLQ item"
+        target_id = "dlq-batch",
+        detail = f"replayed = {len(replayed_ids)}"
     )
+    return {"status" : "requeued", "replayed_count" : len(replayed_ids), }
 
 @app.delete("/dlq", dependencies=[Depends(require_admin_token)])
 async def purge_dlq():
