@@ -32,7 +32,7 @@ jobs:
           if [ -n "${{ inputs.image_tag }}" ]; then
             TAG="${{ inputs.image_tag }}"
           elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            TAG="${GITHUB.REF#refs/tags/}"
+            TAG="${GITHUB_REF#refs/tags/}"
           else
             TAG="sha-${GITHUB.SHA::7}"
           fi
