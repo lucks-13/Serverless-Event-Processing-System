@@ -276,7 +276,7 @@ def test_search_and_delete_event():
                 )
                 assert res.status_code == 202
                 await asyncio.sleep(0.35)
-                found = await client("/events/search", params = {"q" : "inv-8842"})
+                found = await client.get("/events/search", params = {"q" : "inv-8842"})
                 assert found.status_code == 200
                 assert [r["event_id"] for r in found.json()] == ["evt-search-9"]
                 deleted = await client.delete("/events/evt-search-9")
@@ -298,7 +298,7 @@ def test_routing_summary_and_prune():
             async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 res = await client.post(
                     "/events",
-                    json = {"events_id" : "evt-route-1", "event_type" : "order.paid", "payload" : {}}
+                    json = {"event_id" : "evt-route-1", "event_type" : "order.paid", "payload" : {}}
                 )
                 assert res.status_code == 202
                 await asyncio.sleep(0.35)

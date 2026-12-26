@@ -4,7 +4,7 @@ import asyncio
 from byok_client import deliver_event
 from config import get_max_retries, get_retry_base_delay
 from models import EventRecord
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 max_retries = 3
 event_queue : asyncio.Queue[EventRecord] = asyncio.Queue()
@@ -119,7 +119,7 @@ async def requeue_event(event_id : str, payload_override : Optional[Dict[str, An
     existing.status = "queued"
     existing.attempts = 0
     existing.error_message = None
-    existing.deliver_mode = "simulated"
+    existing.delivery_mode = "simulated"
     store.in_flight_ids.add(event_id)
     persist(existing)
     await event_queue.put(existing)
