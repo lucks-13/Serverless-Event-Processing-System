@@ -337,10 +337,6 @@ export default function DashboardPage() {
             </div>
             <div className="px-5 py-4">
               <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5A5180]">
-                <span>FastAPI + Next.js</span>
-                <span>/</span>
-                <span>Idempotent Queue</span>
-                <span>/</span>
                 <span>Synced {lastSyncedAt || "--:--:--"}</span>
               </div>
               <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-[#241B4B] sm:text-[30px]">
