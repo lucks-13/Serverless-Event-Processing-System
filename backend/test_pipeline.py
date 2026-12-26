@@ -249,4 +249,12 @@ def test_batch_ingest_and_get_event():
                 )
                 assert dup_res.status_code == 202
                 assert dup_res.json()["results"][0]["status"] == "duplicate"
-                single = await client.get("/events/batch")
+                single = await client.get("/events/batch-2")
+                assert single.status_code == 200
+                assert single.json()["payload"]["routed_to"] == "telemetry_handler"
+                missing = await client.get("/events/does-not-exist")
+                assert missing.status_code == 404
+        finally:
+            worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await 
