@@ -222,7 +222,10 @@ async def worker_status():
         "queue_depth" : event_queue.qsize(),
         "in_flight" : len(store.in_flight_ids),
         "dlq_size" : len(store.dlq),
-        
+        "pending_byok_secrets" : len(byok_secrets),
+        "max_retries" : get_max_retries(),
+        "retry_base_delay" : get_retry_base_delay()
+
     }
 
 @app.get("/events")
