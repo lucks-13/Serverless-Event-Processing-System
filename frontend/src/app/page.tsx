@@ -317,11 +317,20 @@ export default function DashboardPage() {
 
   async function deleteEventRow(id: string) {
     try {
-        const res = await fetch(`${base}/events/${encodeURIComponent(id)}`, {
-            method: "DELETE",
-            headers: adminHeaders(),
-        });
-        setNotice(res.ok ? `Deleted ${id}` : `Delete failed for ${id} ()`)
+      const res = await fetch(`${base}/events/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: adminHeaders(),
+      });
+      setNotice(res.ok ? `Deleted ${id}` : `Delete failed for ${id} (${res.status})`);
+      void refresh();
+    } catch {
+      setNotice("Backend unreachable");
+    }
+  }
+
+  async function pruneEvents() {
+    try {
+        const res = await fetch(`${base}/admin/`)
     }
   }
 
