@@ -50,6 +50,7 @@ type HealthInfo = {
   byok_supported: boolean;
   auth_required: boolean;
   fallback_mode: string;
+  public_demo_ops?: boolean;
 };
 
 type AuditEntry = {
@@ -80,6 +81,7 @@ function statusPill(status: string): string {
 export default function DashboardPage() {
   const [apiUrl, setApiUrl] = useState(DEFAULT_API);
   const [adminToken, setAdminToken] = useState("");
+  const [publicDemoMode, setPublicDemoMode] = useState(true);
   const [eventId, setEventId] = useState("evt-100");
   const [eventType, setEventType] = useState("order.created");
   const [payloadText, setPayloadText] = useState(
@@ -108,6 +110,7 @@ export default function DashboardPage() {
   const [busy, setBusy] = useState(false);
 
   const base = useMemo(() => apiUrl.replace(/\/+$/, ""), [apiUrl]);
+  const usePublicDemo = publicDemoMode && !adminToken.trim();
 
   const adminHeaders = useCallback((): HeadersInit => {
     const token = adminToken.trim();
@@ -256,31 +259,39 @@ export default function DashboardPage() {
     }
   }
 
-  async function runAdminAction(
+  async function runAction(
     label: string,
-    path: string,
+    adminPath: string,
+    publicPath: string | null,
     method: "POST" | "DELETE",
     body?: unknown
   ) {
+    const usePublic = usePublicDemo && publicPath !== null;
+    const targetPath = usePublic ? publicPath : adminPath;
+
     setBusy(true);
     try {
-      const headers: HeadersInit = { ...adminHeaders() };
+      const headers: HeadersInit = usePublic ? {} : { ...adminHeaders() };
       if (body !== undefined) {
         (headers as Record<string, string>)["Content-Type"] =
           "application/json";
       }
-      const res = await fetch(`${base}${path}`, {
+      const res = await fetch(`${base}${targetPath}`, {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setNotice(`${label} failed (${res.status})`);
+        setNotice(data.detail || `${label} failed (${res.status})`);
         return;
       }
       if (label === "Seed Demo") {
-        setNotice(`Demo seeded (dup check: ${data.duplicate_demo ?? "n/a"})`);
+        setNotice(
+          `${usePublic ? "Public demo seeded" : "Demo seeded"} (dup check: ${
+            data.duplicate_demo ?? "n/a"
+          })`
+        );
       } else if (label === "Prune") {
         setNotice(`Pruned ${data.removed_count ?? 0} stale records`);
       } else if (label === "Replay All") {
@@ -290,31 +301,6 @@ export default function DashboardPage() {
       } else {
         setNotice(`${label}: ${data.status ?? "ok"}`);
       }
-      scheduleRefresh();
-    } catch {
-      setNotice("Backend unreachable");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSeedDemo() {
-    if (adminToken.trim()) {
-      await runAdminAction("Seed Demo", "/demo/seed", "POST");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const res = await fetch(`${base}/demo/public-seed`, { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setNotice(data.detail || `Public Seed Demo failed (${res.status})`);
-        return;
-      }
-      setNotice(
-        `Public demo seeded (dup check: ${data.duplicate_demo ?? "n/a"})`
-      );
       scheduleRefresh();
     } catch {
       setNotice("Backend unreachable");
@@ -377,6 +363,17 @@ export default function DashboardPage() {
             <span className="border border-[#7C3AED]/40 bg-[#F1E8FF] px-2.5 py-1 font-semibold uppercase text-[#5B21B6]">
               auth: {health?.auth_required ? "token" : "open"}
             </span>
+            <button
+              type="button"
+              onClick={() => setPublicDemoMode((v) => !v)}
+              className={`border-2 px-2.5 py-1 font-bold uppercase cursor-pointer ${
+                publicDemoMode
+                  ? "border-[#2239B8] bg-[#E8ECFF] text-[#2239B8]"
+                  : "border-[#241B4B] bg-[#FFF4E6] text-[#241B4B]"
+              }`}
+            >
+              {publicDemoMode ? "Demo: Public" : "Demo: Admin"}
+            </button>
             <button
               type="button"
               onClick={() => setLivePoll((v) => !v)}
@@ -451,7 +448,14 @@ export default function DashboardPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void handleSeedDemo()}
+              onClick={() =>
+                void runAction(
+                  "Seed Demo",
+                  "/demo/seed",
+                  "/demo/public-seed",
+                  "POST"
+                )
+              }
               className={btnPrimary}
             >
               Seed Demo
@@ -472,7 +476,7 @@ export default function DashboardPage() {
               type="button"
               disabled={busy}
               onClick={() =>
-                void runAdminAction("Prune", "/admin/prune", "POST", {
+                void runAction("Prune", "/admin/prune", null, "POST", {
                   older_than_minutes: pruneMinutes,
                 })
               }
@@ -687,7 +691,12 @@ export default function DashboardPage() {
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      void runAdminAction("Replay All", "/dlq/replay-all", "POST")
+                      void runAction(
+                        "Replay All",
+                        "/dlq/replay-all",
+                        "/dlq/public-replay-all",
+                        "POST"
+                      )
                     }
                     className={btnInk}
                   >
@@ -697,7 +706,7 @@ export default function DashboardPage() {
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      void runAdminAction("Purge DLQ", "/dlq", "DELETE")
+                      void runAction("Purge DLQ", "/dlq", null, "DELETE")
                     }
                     className={btnDanger}
                   >
@@ -724,9 +733,10 @@ export default function DashboardPage() {
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          void runAdminAction(
+                          void runAction(
                             `Replay ${item.event_id}`,
                             `/dlq/${encodeURIComponent(item.event_id)}/replay`,
+                            `/dlq/${encodeURIComponent(item.event_id)}/public-replay`,
                             "POST"
                           )
                         }
@@ -840,9 +850,10 @@ export default function DashboardPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() =>
-                                  void runAdminAction(
+                                  void runAction(
                                     `Requeue ${ev.event_id}`,
                                     `/events/${encodeURIComponent(ev.event_id)}/requeue`,
+                                    `/events/${encodeURIComponent(ev.event_id)}/public-requeue`,
                                     "POST",
                                     { simulate_failure: false }
                                   )
@@ -855,9 +866,10 @@ export default function DashboardPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() =>
-                                  void runAdminAction(
+                                  void runAction(
                                     `Delete ${ev.event_id}`,
                                     `/events/${encodeURIComponent(ev.event_id)}`,
+                                    null,
                                     "DELETE"
                                   )
                                 }

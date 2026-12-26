@@ -8,7 +8,15 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from config import allow_public_demo_seed, get_app_mode, get_cors_origins, get_max_retries, get_public_seed_cooldown_sec, get_retry_base_delay
+from config import (
+    allow_public_demo_ops,
+    allow_public_demo_seed,
+    get_app_mode,
+    get_cors_origins,
+    get_max_retries,
+    get_public_seed_cooldown_sec,
+    get_retry_base_delay,
+)
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
@@ -95,7 +103,8 @@ async def health():
         "mode" : mode,
         "byok_supported" : True,
         "auth_required" : mode == "internal",
-        "fallback_mode" : "simulated"
+        "fallback_mode" : "simulated",
+        "public_demo_ops" : allow_public_demo_ops()
     }
 
 @app.post("/events", status_code = 202)
@@ -180,6 +189,34 @@ async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = No
     db.record_audit(
         action = "event.requeue",
         actor_mode = get_app_mode(),
+        target_id = event_id,
+        detail = f"simulate_failure = {req.simulate_failure} has_byok = {bool(req.api_key)}"
+    )
+    return {"status" : "queued", "event_id" : event_id, "record" : record}
+
+@app.post("/events/{event_id}/public-requeue", status_code = 202)
+async def public_requeue_existing_event(event_id : str, body : Optional[RequeueIn] = None):
+    if not allow_public_demo_ops():
+        raise HTTPException(status_code = 403, detail = "Public demo operations are disabled")
+    req = body or RequeueIn()
+    try:
+        safe_target_url = (
+            validate_target_url(req.target_url) if req.target_url is not None else None
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code = 422, detail = str(exc)) from exc
+    record = await requeue_event(
+        event_id = event_id,
+        payload_override = req.payload,
+        target_url = safe_target_url,
+        api_key = req.api_key,
+        simulate_failure = req.simulate_failure
+    )
+    if not record:
+        raise HTTPException(status_code = 404, detail = "Event not found")
+    db.record_audit(
+        action = "event.public_requeue",
+        actor_mode = "public_sandbox",
         target_id = event_id,
         detail = f"simulate_failure = {req.simulate_failure} has_byok = {bool(req.api_key)}"
     )
@@ -412,6 +449,21 @@ async def replay_dlq_event(event_id : str):
     )
     return {"status" : "requeued", "event_id" : event_id}
 
+@app.post("/dlq/{event_id}/public-replay")
+async def public_replay_dlq_event(event_id : str):
+    if not allow_public_demo_ops():
+        raise HTTPException(status_code = 403, detail = "Public demo operations are disabled")
+    ok = await replay_dlq(event_id)
+    if not ok:
+        raise HTTPException(status_code = 404, detail = "Event not found in DLQ")
+    db.record_audit(
+        action = "dlq.public_replay",
+        actor_mode = "public_sandbox",
+        target_id = event_id,
+        detail = "requeued single DLQ item"
+    )
+    return {"status" : "requeued", "event_id" : event_id}
+
 @app.post("/dlq/replay-all", dependencies = [Depends(require_admin_token)])
 async def replay_all_dlq_events():
     dlq_snapshot = list(get_dlq_items())
@@ -422,6 +474,27 @@ async def replay_all_dlq_events():
     db.record_audit(
         action = "dlq.replay_all",
         actor_mode = get_app_mode(),
+        target_id = "dlq-batch",
+        detail = f"replayed = {len(replayed_ids)}"
+    )
+    return {
+        "status" : "requeued",
+        "replayed_count" : len(replayed_ids),
+        "event_ids" : replayed_ids
+    }
+
+@app.post("/dlq/public-replay-all")
+async def public_replay_all_dlq_events():
+    if not allow_public_demo_ops():
+        raise HTTPException(status_code = 403, detail = "Public demo operations are disabled")
+    dlq_snapshot = list(get_dlq_items())
+    replayed_ids = []
+    for item in dlq_snapshot:
+        if await replay_dlq(item.event_id):
+            replayed_ids.append(item.event_id)
+    db.record_audit(
+        action = "dlq.public_replay_all",
+        actor_mode = "public_sandbox",
         target_id = "dlq-batch",
         detail = f"replayed = {len(replayed_ids)}"
     )
