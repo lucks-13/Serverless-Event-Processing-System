@@ -308,7 +308,10 @@ async def export_events(format : str = "json", pattern = "^(json|jsonl)$", statu
     if status:
         items = [r for r in items if r.status == status]
     if event_type:
-        items = [r ]
+        items = [r for r in items if r.event_type == event_type]
+    serialized = [r.model_dump() for r in items]
+    if format == "jsonl":
+        
 
 @app.get("/dlq")
 async def list_dlq():
