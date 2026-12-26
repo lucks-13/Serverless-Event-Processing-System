@@ -335,7 +335,15 @@ export default function DashboardPage() {
             headers: { "Content-Type": "application/json", ...adminHeaders() },
             body: JSON.stringify({ older_than_minutes: Math.max(1, pruneMinutes) }),
         });
-        if 
+        if (!res.ok) {
+            setNotice(`Prune failed (${res.status})`);
+            return;
+        }
+        const data = await res.json();
+        setNotice(`Pruned ${data.removed_count} events`);
+        void refresh();
+    } catch {
+        setNotice
     }
   }
 
