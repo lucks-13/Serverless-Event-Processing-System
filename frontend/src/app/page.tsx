@@ -330,7 +330,12 @@ export default function DashboardPage() {
 
   async function pruneEvents() {
     try {
-        const res = await fetch(`${base}/admin/`)
+        const res = await fetch(`${base}/admin/prune`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...adminHeaders() },
+            body: JSON.stringify({ older_than_minutes: Math.max(1, pruneMinutes) }),
+        });
+        if 
     }
   }
 
