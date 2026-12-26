@@ -151,29 +151,36 @@ export default function DashboardPage() {
 
     async function load() {
       try {
-        const q = statusFilter
-          ? `?status=${encodeURIComponent(statusFilter)}`
-          : "";
-        const [hRes, mRes, eRes, dRes] = await Promise.all([
+        const trimmedSearch = searchQuery.trim();
+        const eventsUrl = trimmedSearch
+          ? `${base}/events/search?q=${encodeURIComponent(trimmedSearch)}`
+          : `${base}/events${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""}`;
+        const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
           fetch(`${base}/health`),
           fetch(`${base}/metrics`),
-          fetch(`${base}/events${q}`),
+          fetch(`${base}/worker/status`),
+          fetch(`${base}/events/routing-summary`),
+          fetch(eventsUrl),
           fetch(`${base}/dlq`),
         ]);
         if (!active) return;
-        if (!hRes.ok || !mRes.ok || !eRes.ok || !dRes.ok) {
+        if (!hRes.ok || !mRes.ok || !wRes.ok || !rRes.ok || !eRes.ok || !dRes.ok) {
           setNotice("Backend returned an error");
           return;
         }
-        const [hData, mData, eData, dData] = await Promise.all([
+        const [hData, mData, wData, rData, eData, dData] = await Promise.all([
           hRes.json(),
           mRes.json(),
+          wRes.json(),
+          rRes.json(),
           eRes.json(),
           dRes.json(),
         ]);
         if (!active) return;
         setHealth(hData);
         setMetrics(mData);
+        setWorkerStatus(wData);
+        setRoutingSummary(rData);
         setEvents(eData);
         setDlq(dData);
         await loadAudit(adminHeaders());
@@ -189,7 +196,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [adminHeaders, base, loadAudit, statusFilter]);
+  }, [adminHeaders, base, loadAudit, searchQuery, statusFilter]);
 
   async function sendEvent(forceId?: string) {
     let parsed: Record<string, unknown> = {};
