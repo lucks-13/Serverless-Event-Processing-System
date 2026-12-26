@@ -382,7 +382,16 @@ export default function DashboardPage() {
       {notice && <p>{notice}</p>}
       <hr />
       <h2>Metrics and Worker</h2>
-      <pre>{JSON.stringify(metrics ?? {}, worker: )}</pre>
+      <pre>{JSON.stringify({ metrics: metrics ?? {}, worker: workerStatus ?? {} }, null, 2)}</pre>
+      <h3>Routing Summary</h3>
+      <table border = {1} cellPadding = {4}>
+        <thead>
+            <tr>
+                <th>Handler</th>
+                <th>T</th>
+            </tr>
+        </thead>
+      </table>
       <hr />
       <h2>Ingest Event</h2>
       <div>
