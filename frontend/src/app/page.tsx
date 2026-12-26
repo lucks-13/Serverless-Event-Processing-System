@@ -308,7 +308,16 @@ export default function DashboardPage() {
         headers: { "Content-Type": "application/json", ...adminHeaders() },
         body: JSON.stringify({ simulate_failure: false }),
       });
-      setNotice(res.ok ? )
+      setNotice(res.ok ? `Requeued ${id}` : `Requeue failed for ${id} (${res.status})`);
+      setTimeout(() => void refresh(), 700);
+    } catch {
+      setNotice("Backend unreachable");
+    }
+  }
+
+  async function deleteEventRow(id: string) {
+    try {
+        const res = await fetch
     }
   }
 
