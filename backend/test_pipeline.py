@@ -212,4 +212,10 @@ def test_requeue_processed_event():
                 )
                 assert requeue.status_code == 202
                 await asyncio.sleep(0.35)
-                events_res = await.client.get("/events")
+                events_res = await client.get("/events")
+                ev = next(e for e in events_res.json() if e["event_id"] == "evt-requeue-1")
+                assert ev["status"] == "processed"
+                assert ev["payload"]["amt"] == 99
+        finally:
+            worker_task.cancel()
+            with
