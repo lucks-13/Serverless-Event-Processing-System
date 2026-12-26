@@ -298,6 +298,31 @@ export default function DashboardPage() {
     }
   }
 
+  async function handleSeedDemo() {
+    if (adminToken.trim()) {
+      await runAdminAction("Seed Demo", "/demo/seed", "POST");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await fetch(`${base}/demo/public-seed`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data.detail || `Public Seed Demo failed (${res.status})`);
+        return;
+      }
+      setNotice(
+        `Public demo seeded (dup check: ${data.duplicate_demo ?? "n/a"})`
+      );
+      scheduleRefresh();
+    } catch {
+      setNotice("Backend unreachable");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function exportUrl(format: "json" | "jsonl") {
     const params = new URLSearchParams({ format });
     if (statusFilter) params.set("status", statusFilter);
@@ -426,7 +451,7 @@ export default function DashboardPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runAdminAction("Seed Demo", "/demo/seed", "POST")}
+              onClick={() => void handleSeedDemo()}
               className={btnPrimary}
             >
               Seed Demo
@@ -490,10 +515,6 @@ export default function DashboardPage() {
             </div>
           ))}
         </section>
-
-        {/* <div className="border-b-2 border-[#C7BCEB] bg-[#FFF4E6] p-5">
-          <TelemetryGraphs events={events} routingSummary={routingSummary} />
-        </div> */}
 
         <section className="grid grid-cols-1 border-b-2 border-[#C7BCEB] lg:grid-cols-12">
           <div className="border-b-2 border-[#C7BCEB] bg-[#FFFDF9] p-5 lg:col-span-7 lg:border-b-0 lg:border-r-2">

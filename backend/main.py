@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from config import get_app_mode, get_cors_origins, get_max_retries, get_retry_base_delay
+from config import allow_public_demo_seed, get_app_mode, get_cors_origins, get_max_retries, get_public_seed_cooldown_sec, get_retry_base_delay
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 REQUEST_COUNT = 0
 REQUEST_ERRORS = 0
 REQUEST_DURATION_SUM_SEC = 0.0
+_last_public_seed_at = 0.0
 
 class PruneIn(BaseModel):
     older_than_minutes : int = 1440
@@ -214,6 +215,56 @@ async def seed_demo():
         detail = f"seeded = {len(results)} dup_check = {dup_check['status']}"
     )
     return {"seeded" : results, "duplicate_demo" : dup_check["status"]}
+
+@app.post("/demo/public-seed", status_code = 202)
+async def public_seed_demo(request : Request):
+    global _last_public_seed_at
+    if not allow_public_demo_seed():
+        raise HTTPException(status_code = 403, detail = "Public demo seeding is disabled")
+
+    cooldown = get_public_seed_cooldown_sec()
+    now = time.monotonic()
+    elapsed = now - _last_public_seed_at
+    if _last_public_seed_at > 0 and elapsed < cooldown:
+        retry_after = int(cooldown - elapsed) + 1
+        raise HTTPException(
+            status_code = 429,
+            detail = f"Public demo seed rate-limited; retry in {retry_after}s",
+        )
+    _last_public_seed_at = now
+
+    results = []
+    for item in get_demo_events():
+        if store.is_duplicate(item.event_id):
+            results.append({"event_id" : item.event_id, "status" : "duplicate"})
+            continue
+        try:
+            safe_target_url = validate_target_url(item.target_url)
+        except ValueError as exc:
+            raise HTTPException(status_code = 422, detail = str(exc)) from exc
+        record = EventRecord(
+            event_id = item.event_id,
+            event_type = item.event_type,
+            payload = {**item.payload, "routed_to" : route_event(item.event_type)},
+            simulate_failure = item.simulate_failure,
+            target_url = safe_target_url,
+            has_byok = bool(item.api_key)
+        )
+        await enqueue_event(record, api_key = item.api_key)
+        results.append({"event_id" : record.event_id, "status" : "queued"})
+    dup_check = await ingest_event(get_demo_events()[0])
+    actor_ip = request.client.host if request.client else "public"
+    db.record_audit(
+        action = "demo.public_seed",
+        actor_mode = "public_sandbox",
+        target_id = actor_ip,
+        detail = f"seeded = {len(results)} dup_check = {dup_check['status']}"
+    )
+    return {
+        "seeded" : results,
+        "duplicate_demo" : dup_check["status"],
+        "mode" : "public_sandbox",
+    }
 
 @app.get("/worker/status")
 async def worker_status():
