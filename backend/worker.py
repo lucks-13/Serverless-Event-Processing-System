@@ -27,6 +27,9 @@ def persist(record : EventRecord) -> None:
         record.model_dump()
     )
 
+def discard_byok_secret(event_id : str) -> None:
+    
+
 async def enqueue_event(record : EventRecord, api_key : Optional[str] = None) -> None:
     if api_key:
         byok_secrets[record.event_id] = api_key

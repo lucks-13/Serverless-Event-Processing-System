@@ -21,11 +21,14 @@ def post_json_sync(url: str, body: Dict[str, Any], api_key: Optional[str], timeo
         headers["Authorization"] = f"Bearer {api_key}"
         headers["X-API-Key"] = api_key
     req = urllib.request.Request(url = url, data = json.dumps(body).encode("utf-8"), headers = headers, method = "POST")
+    opener = urllib.request.build_opener(SafeRedirectHandler())
     try:
-        with urllib.request.urlopen(req, timeout = timeout_sec) as resp:
+        with opener.open(req, timeout = timeout_sec) as resp:
             if 200 <= resp.status < 300:
                 return True, f"external_{resp.status}"
             return False, f"external_http_{resp.status}"
+    except ValueError as exc:
+        return False, f"blocked_redirect:{exc}"
     except urllib.error.HTTPError as exc:
         return False, f"external_http_{exc.code}"
     except Exception as exc:
