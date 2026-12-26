@@ -330,21 +330,26 @@ export default function DashboardPage() {
 
   async function pruneEvents() {
     try {
-        const res = await fetch(`${base}/admin/prune`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", ...adminHeaders() },
-            body: JSON.stringify({ older_than_minutes: Math.max(1, pruneMinutes) }),
-        });
-        if (!res.ok) {
-            setNotice(`Prune failed (${res.status})`);
-            return;
-        }
-        const data = await res.json();
-        setNotice(`Pruned ${data.removed_count} events`);
-        void refresh();
+      const res = await fetch(`${base}/admin/prune`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...adminHeaders() },
+        body: JSON.stringify({ older_than_minutes: Math.max(1, pruneMinutes) }),
+      });
+      if (!res.ok) {
+        setNotice(`Prune failed (${res.status})`);
+        return;
+      }
+      const data = await res.json();
+      setNotice(`Pruned ${data.removed_count} events`);
+      void refresh();
     } catch {
-        setNotice
+      setNotice("Backend unreachable");
     }
+  }
+
+  function exportUrl(format: "json" | "jsonl") {
+    const params = new URLSearchParams({ format });
+    if (statusFilter) params.
   }
 
   return (
