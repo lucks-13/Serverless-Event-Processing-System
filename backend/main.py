@@ -277,7 +277,8 @@ async def prune_old_events(body: Optional[PruneIn] = None):
     db.record_audit(
         action = "admin.prune",
         actor_mode = get_app_mode(),
-        target_id = ""
+        target_id = "events-retention",
+        detail = f"older_than_minutes = {minutes} removed = {}"
     )
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
