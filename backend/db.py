@@ -103,3 +103,10 @@ def delete_event_row(event_id : str) -> None:
         return
     with connect() as conn:
         conn.execute("DELETE FROM events WHERE event_id = ?", (event_id,))
+
+def delete_events_before(cutoff_iso : str) -> int:
+    if not DB_PATH.exists():
+        return 0
+    rows = load_event_rows()
+    removed_ids = []
+    
