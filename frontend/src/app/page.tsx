@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type EventRecord = {
   event_id: string;
@@ -62,16 +62,16 @@ type AuditEntry = {
 const DEFAULT_API =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
-function statusTone(status: string): string {
+function badgeClass(status: string): string {
   switch (status) {
     case "processed":
-      return "border-[#15803d] bg-[#15803d]/10 text-[#15803d]";
+      return "border-emerald-700/60 bg-emerald-500/15 text-emerald-300";
     case "failed_dlq":
-      return "border-[#c93b2b] bg-[#c93b2b]/10 text-[#c93b2b]";
+      return "border-rose-700/60 bg-rose-500/15 text-rose-300";
     case "retrying":
-      return "border-[#c2820a] bg-[#c2820a]/10 text-[#c2820a]";
+      return "border-amber-700/60 bg-amber-500/15 text-amber-300";
     default:
-      return "border-[#1d4ed8] bg-[#1d4ed8]/10 text-[#1d4ed8]";
+      return "border-sky-700/60 bg-sky-500/15 text-sky-300";
   }
 }
 
@@ -91,127 +91,104 @@ export default function DashboardPage() {
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [workerStatus, setWorkerStatus] = useState<WorkerStatus | null>(null);
-  const [routingSummary, setRoutingSummary] = useState<Record<string, RoutingBucket>>({});
+  const [routingSummary, setRoutingSummary] = useState<
+    Record<string, RoutingBucket>
+  >({});
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [dlq, setDlq] = useState<EventRecord[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const base = apiUrl.replace(/\/+$/, "");
+  const base = useMemo(() => apiUrl.replace(/\/+$/, ""), [apiUrl]);
 
   const adminHeaders = useCallback((): HeadersInit => {
     const token = adminToken.trim();
     return token ? { "X-Admin-Token": token } : {};
   }, [adminToken]);
 
-  const loadAudit = useCallback(
-    async (headers: HeadersInit) => {
-      try {
-        const res = await fetch(`${base}/audit?limit=25`, { headers });
-        if (res.ok) {
-          setAudit(await res.json());
-        } else {
-          setAudit([]);
-        }
-      } catch {
-        setAudit([]);
-      }
-    },
-    [base]
-  );
+  const fetchAll = useCallback(async () => {
+    const trimmedSearch = searchQuery.trim();
+    const eventsUrl = trimmedSearch
+      ? `${base}/events/search?q=${encodeURIComponent(trimmedSearch)}`
+      : `${base}/events${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""}`;
+
+    const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
+      fetch(`${base}/health`),
+      fetch(`${base}/metrics`),
+      fetch(`${base}/worker/status`),
+      fetch(`${base}/events/routing-summary`),
+      fetch(eventsUrl),
+      fetch(`${base}/dlq`),
+    ]);
+
+    if (
+      !hRes.ok ||
+      !mRes.ok ||
+      !wRes.ok ||
+      !rRes.ok ||
+      !eRes.ok ||
+      !dRes.ok
+    ) {
+      throw new Error("Backend returned an error");
+    }
+
+    const [hData, mData, wData, rData, eData, dData] = await Promise.all([
+      hRes.json(),
+      mRes.json(),
+      wRes.json(),
+      rRes.json(),
+      eRes.json(),
+      dRes.json(),
+    ]);
+
+    setHealth(hData);
+    setMetrics(mData);
+    setWorkerStatus(wData);
+    setRoutingSummary(rData);
+    setEvents(eData);
+    setDlq(dData);
+
+    try {
+      const aRes = await fetch(`${base}/audit?limit=25`, {
+        headers: adminHeaders(),
+      });
+      setAudit(aRes.ok ? await aRes.json() : []);
+    } catch {
+      setAudit([]);
+    }
+  }, [adminHeaders, base, searchQuery, statusFilter]);
 
   const refresh = useCallback(async () => {
     try {
-      const trimmedSearch = searchQuery.trim();
-      const eventsUrl = trimmedSearch
-        ? `${base}/events/search?q=${encodeURIComponent(trimmedSearch)}`
-        : `${base}/events${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""}`;
-      const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
-        fetch(`${base}/health`),
-        fetch(`${base}/metrics`),
-        fetch(`${base}/worker/status`),
-        fetch(`${base}/events/routing-summary`),
-        fetch(eventsUrl),
-        fetch(`${base}/dlq`),
-      ]);
-      if (!hRes.ok || !mRes.ok || !wRes.ok || !rRes.ok || !eRes.ok || !dRes.ok) {
-        setNotice("Backend returned an error");
-        return;
-      }
-      const [hData, mData, wData, rData, eData, dData] = await Promise.all([
-        hRes.json(),
-        mRes.json(),
-        wRes.json(),
-        rRes.json(),
-        eRes.json(),
-        dRes.json(),
-      ]);
-      setHealth(hData);
-      setMetrics(mData);
-      setWorkerStatus(wData);
-      setRoutingSummary(rData);
-      setEvents(eData);
-      setDlq(dData);
-      await loadAudit(adminHeaders());
+      await fetchAll();
       setNotice("");
     } catch {
-      setNotice("Backend unreachable");
+      setNotice("Backend unreachable or returned an error");
     }
-  }, [adminHeaders, base, loadAudit, searchQuery, statusFilter]);
+  }, [fetchAll]);
 
   useEffect(() => {
-    let active = true;
-
-    async function load() {
+    let cancelled = false;
+    (async () => {
       try {
-        const trimmedSearch = searchQuery.trim();
-        const eventsUrl = trimmedSearch
-          ? `${base}/events/search?q=${encodeURIComponent(trimmedSearch)}`
-          : `${base}/events${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""}`;
-        const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
-          fetch(`${base}/health`),
-          fetch(`${base}/metrics`),
-          fetch(`${base}/worker/status`),
-          fetch(`${base}/events/routing-summary`),
-          fetch(eventsUrl),
-          fetch(`${base}/dlq`),
-        ]);
-        if (!active) return;
-        if (!hRes.ok || !mRes.ok || !wRes.ok || !rRes.ok || !eRes.ok || !dRes.ok) {
-          setNotice("Backend returned an error");
-          return;
-        }
-        const [hData, mData, wData, rData, eData, dData] = await Promise.all([
-          hRes.json(),
-          mRes.json(),
-          wRes.json(),
-          rRes.json(),
-          eRes.json(),
-          dRes.json(),
-        ]);
-        if (!active) return;
-        setHealth(hData);
-        setMetrics(mData);
-        setWorkerStatus(wData);
-        setRoutingSummary(rData);
-        setEvents(eData);
-        setDlq(dData);
-        await loadAudit(adminHeaders());
-        setNotice("");
+        await fetchAll();
+        if (!cancelled) setNotice("");
       } catch {
-        if (active) {
-          setNotice("Backend unreachable");
-        }
+        if (!cancelled) setNotice("Backend unreachable or returned an error");
       }
-    }
-
-    void load();
+    })();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [adminHeaders, base, loadAudit, searchQuery, statusFilter]);
+  }, [fetchAll]);
 
-  async function sendEvent(forceId?: string) {
+  function scheduleRefresh() {
+    setTimeout(() => void refresh(), 400);
+    setTimeout(() => void refresh(), 1500);
+  }
+
+  async function sendEvent() {
     let parsed: Record<string, unknown> = {};
     try {
       parsed = JSON.parse(payloadText || "{}");
@@ -220,12 +197,13 @@ export default function DashboardPage() {
       return;
     }
 
+    setBusy(true);
     try {
       const res = await fetch(`${base}/events`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          event_id: (forceId || eventId).trim(),
+          event_id: eventId.trim(),
           event_type: eventType.trim() || "order.created",
           payload: parsed,
           simulate_failure: simulateFailure,
@@ -233,130 +211,59 @@ export default function DashboardPage() {
           api_key: apiKey.trim() || null,
         }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setNotice(`POST /events failed (${res.status})`);
         return;
       }
-      const data = await res.json();
-      setNotice(`POST /events -> ${data.status}`);
-      setTimeout(() => void refresh(), 400);
-      setTimeout(() => void refresh(), 1400);
+      setNotice(`POST /events -> ${data.status ?? "queued"}`);
+      scheduleRefresh();
     } catch {
       setNotice("Backend unreachable");
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function seedDemo() {
+  async function runAdminAction(
+    label: string,
+    path: string,
+    method: "POST" | "DELETE",
+    body?: unknown
+  ) {
+    setBusy(true);
     try {
-      const res = await fetch(`${base}/demo/seed`, {
-        method: "POST",
-        headers: adminHeaders(),
+      const headers: HeadersInit = { ...adminHeaders() };
+      if (body !== undefined) {
+        (headers as Record<string, string>)["Content-Type"] =
+          "application/json";
+      }
+      const res = await fetch(`${base}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setNotice(`Demo seed failed (${res.status})`);
+        setNotice(`${label} failed (${res.status})`);
         return;
       }
-      const data = await res.json();
-      setNotice(`Demo seeded (dup: ${data.duplicate_demo})`);
-      setTimeout(() => void refresh(), 400);
-      setTimeout(() => void refresh(), 1500);
-    } catch {
-      setNotice("Backend unreachable");
-    }
-  }
-
-  async function replayItem(id: string) {
-    try {
-      const res = await fetch(`${base}/dlq/${encodeURIComponent(id)}/replay`, {
-        method: "POST",
-        headers: adminHeaders(),
-      });
-      setNotice(res.ok ? `Requeued ${id}` : `Replay failed for ${id} (${res.status})`);
-      setTimeout(() => void refresh(), 700);
-    } catch {
-      setNotice("Backend unreachable");
-    }
-  }
-
-  async function replayAllDlq() {
-    try {
-      const res = await fetch(`${base}/dlq/replay-all`, {
-        method: "POST",
-        headers: adminHeaders(),
-      });
-      if (!res.ok) {
-        setNotice(`Replay all failed (${res.status})`);
-        return;
+      if (label === "Seed Demo") {
+        setNotice(`Demo seeded (dup: ${data.duplicate_demo ?? "n/a"})`);
+      } else if (label === "Prune") {
+        setNotice(`Pruned ${data.removed_count ?? 0} events`);
+      } else if (label === "Replay All") {
+        setNotice(`Requeued ${data.replayed_count ?? 0} DLQ items`);
+      } else if (label === "Purge DLQ") {
+        setNotice(`Cleared ${data.removed_count ?? 0} DLQ items`);
+      } else {
+        setNotice(`${label} -> ${data.status ?? "ok"}`);
       }
-      const data = await res.json();
-      setNotice(`Requeued ${data.replayed_count} DLQ items`);
-      setTimeout(() => void refresh(), 700);
+      scheduleRefresh();
     } catch {
       setNotice("Backend unreachable");
-    }
-  }
-
-  async function clearDlq() {
-    try {
-      const res = await fetch(`${base}/dlq`, {
-        method: "DELETE",
-        headers: adminHeaders(),
-      });
-      if (!res.ok) {
-        setNotice(`Purge DLQ failed (${res.status})`);
-        return;
-      }
-      const data = await res.json();
-      setNotice(`Cleared ${data.removed_count} DLQ items`);
-      void refresh();
-    } catch {
-      setNotice("Backend unreachable");
-    }
-  }
-
-  async function requeueEventRow(id: string) {
-    try {
-      const res = await fetch(`${base}/events/${encodeURIComponent(id)}/requeue`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...adminHeaders() },
-        body: JSON.stringify({ simulate_failure: false }),
-      });
-      setNotice(res.ok ? `Requeued ${id}` : `Requeue failed for ${id} (${res.status})`);
-      setTimeout(() => void refresh(), 700);
-    } catch {
-      setNotice("Backend unreachable");
-    }
-  }
-
-  async function deleteEventRow(id: string) {
-    try {
-      const res = await fetch(`${base}/events/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers: adminHeaders(),
-      });
-      setNotice(res.ok ? `Deleted ${id}` : `Delete failed for ${id} (${res.status})`);
-      void refresh();
-    } catch {
-      setNotice("Backend unreachable");
-    }
-  }
-
-  async function pruneEvents() {
-    try {
-      const res = await fetch(`${base}/admin/prune`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...adminHeaders() },
-        body: JSON.stringify({ older_than_minutes: Math.max(1, pruneMinutes) }),
-      });
-      if (!res.ok) {
-        setNotice(`Prune failed (${res.status})`);
-        return;
-      }
-      const data = await res.json();
-      setNotice(`Pruned ${data.removed_count} events`);
-      void refresh();
-    } catch {
-      setNotice("Backend unreachable");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -366,44 +273,46 @@ export default function DashboardPage() {
     return `${base}/events/export?${params.toString()}`;
   }
 
-  const inputClass =
-    "w-full border border-neutral-400 bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 outline-none focus:border-[#1d4ed8] dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100";
-  const btnPrimary =
-    "border border-[#1d4ed8] bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#1e40af] cursor-pointer";
-  const btnNeutral =
-    "border border-neutral-900 bg-transparent px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-900 hover:bg-neutral-900 hover:text-white dark:border-neutral-300 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-950 cursor-pointer";
-  const btnDanger =
-    "border border-[#c93b2b] bg-transparent px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#c93b2b] hover:bg-[#c93b2b] hover:text-white cursor-pointer";
+  const statCards: Array<[string, number | string, string]> = [
+    ["Total", metrics?.total_events ?? 0, "bg-zinc-400"],
+    ["Processed", metrics?.processed ?? 0, "bg-emerald-500"],
+    ["Queued", metrics?.queued ?? 0, "bg-sky-500"],
+    ["Retrying", metrics?.retrying ?? 0, "bg-amber-500"],
+    ["DLQ", metrics?.dlq_size ?? 0, "bg-rose-500"],
+    ["In Flight", workerStatus?.in_flight ?? 0, "bg-indigo-500"],
+    ["BYOK Keys", workerStatus?.pending_byok_secrets ?? 0, "bg-yellow-500"],
+    ["Avg Try", metrics?.avg_attempts ?? 0, "bg-zinc-200"],
+  ];
 
   return (
-    <main className="min-h-screen bg-[#f4f2ec] text-neutral-950 dark:bg-[#0e0f11] dark:text-neutral-100">
-      <div className="mx-auto max-w-[1380px] border-x-2 border-neutral-950 dark:border-neutral-700">
-        <header className="grid grid-cols-1 border-b-2 border-neutral-950 lg:grid-cols-12 dark:border-neutral-700">
-          <div className="flex items-stretch lg:col-span-8">
-            <div className="w-4 shrink-0 bg-[#c93b2b]" />
-            <div className="w-2 shrink-0 bg-[#1d4ed8]" />
-            <div className="w-2 shrink-0 bg-[#c2820a]" />
-            <div className="px-5 py-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-600 dark:text-neutral-400">
-                Control Plane // FastAPI + Next.js
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight uppercase">
-                Serverless Event Processing System
-              </h1>
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {/* Header */}
+        <header className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-zinc-400">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-500" />
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-sky-500" />
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-500" />
+              <span>Control Plane</span>
             </div>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+              Serverless Event Processing System
+            </h1>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-neutral-950 px-5 py-3 font-mono text-xs lg:col-span-4 lg:justify-end lg:border-t-0 lg:border-l-2 dark:border-neutral-700">
-            <span className="border border-neutral-950 px-2 py-0.5 uppercase dark:border-neutral-500">
-              Mode: {health?.mode ?? "unknown"}
+
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1">
+              mode: {health?.mode ?? "unknown"}
             </span>
-            <span className="border border-neutral-950 px-2 py-0.5 uppercase dark:border-neutral-500">
-              Auth: {health?.auth_required ? "required" : "open"}
+            <span className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1">
+              auth: {health?.auth_required ? "required" : "open"}
             </span>
             <a
               href={`${base}/metrics/prometheus`}
               target="_blank"
               rel="noreferrer"
-              className="underline decoration-[#1d4ed8] underline-offset-4"
+              className="rounded-md border border-zinc-700 px-2.5 py-1 text-sky-300 hover:bg-zinc-800"
             >
               Prom
             </a>
@@ -411,7 +320,7 @@ export default function DashboardPage() {
               href={exportUrl("json")}
               target="_blank"
               rel="noreferrer"
-              className="underline decoration-neutral-500 underline-offset-4"
+              className="rounded-md border border-zinc-700 px-2.5 py-1 hover:bg-zinc-800"
             >
               JSON
             </a>
@@ -419,27 +328,28 @@ export default function DashboardPage() {
               href={exportUrl("jsonl")}
               target="_blank"
               rel="noreferrer"
-              className="underline decoration-neutral-500 underline-offset-4"
+              className="rounded-md border border-zinc-700 px-2.5 py-1 hover:bg-zinc-800"
             >
               JSONL
             </a>
           </div>
         </header>
 
-        <section className="grid grid-cols-1 gap-3 border-b-2 border-neutral-950 bg-neutral-100 px-5 py-3 md:grid-cols-12 dark:border-neutral-700 dark:bg-neutral-900">
+        {/* Connection & Admin Controls */}
+        <section className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 md:grid-cols-12">
           <label className="md:col-span-4">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+            <span className="mb-1 block font-mono text-[11px] uppercase text-zinc-400">
               Backend URL
             </span>
             <input
               type="text"
               value={apiUrl}
               onChange={(e) => setApiUrl(e.target.value)}
-              className={inputClass}
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 focus:border-sky-500 focus:outline-none"
             />
           </label>
           <label className="md:col-span-3">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+            <span className="mb-1 block font-mono text-[11px] uppercase text-zinc-400">
               Admin Token
             </span>
             <input
@@ -447,117 +357,136 @@ export default function DashboardPage() {
               value={adminToken}
               onChange={(e) => setAdminToken(e.target.value)}
               placeholder="internal mode only"
-              className={inputClass}
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 focus:border-sky-500 focus:outline-none"
             />
           </label>
           <div className="flex flex-wrap items-end gap-2 md:col-span-5">
-            <button type="button" onClick={() => void refresh()} className={btnNeutral}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void refresh()}
+              className="rounded-lg border border-zinc-600 px-3 py-2 font-mono text-xs font-medium hover:bg-zinc-800 disabled:opacity-50"
+            >
               Refresh
             </button>
-            <button type="button" onClick={() => void seedDemo()} className={btnPrimary}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void runAdminAction("Seed Demo", "/demo/seed", "POST")
+              }
+              className="rounded-lg bg-sky-600 px-3.5 py-2 font-mono text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+            >
               Seed Demo
             </button>
-            <label className="flex items-center gap-1.5 font-mono text-[11px] uppercase">
+            <label className="flex items-center gap-1.5 font-mono text-xs text-zinc-300">
               <span>Prune (m)</span>
               <input
                 type="number"
                 min={1}
                 value={pruneMinutes}
-                onChange={(e) => setPruneMinutes(Number(e.target.value) || 1440)}
-                className="w-20 border border-neutral-400 bg-white px-2 py-1 font-mono text-xs text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+                onChange={(e) =>
+                  setPruneMinutes(Math.max(1, Number(e.target.value) || 1440))
+                }
+                className="w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-zinc-100"
               />
             </label>
-            <button type="button" onClick={() => void pruneEvents()} className={btnDanger}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void runAdminAction("Prune", "/admin/prune", "POST", {
+                  older_than_minutes: pruneMinutes,
+                })
+              }
+              className="rounded-lg border border-rose-700/70 bg-rose-950/50 px-3 py-2 font-mono text-xs font-medium text-rose-200 hover:bg-rose-900/60 disabled:opacity-50"
+            >
               Prune
             </button>
           </div>
         </section>
 
         {notice && (
-          <div className="border-b-2 border-[#c2820a] bg-[#c2820a]/15 px-5 py-2 font-mono text-xs font-semibold text-neutral-950 dark:text-amber-200">
+          <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 font-mono text-xs text-amber-200">
             {notice}
           </div>
         )}
 
-        <section className="grid grid-cols-2 border-b-2 border-neutral-950 sm:grid-cols-4 lg:grid-cols-8 dark:border-neutral-700">
-          {[
-            ["Total", metrics?.total_events ?? 0, "border-neutral-950"],
-            ["Processed", metrics?.processed ?? 0, "border-[#15803d]"],
-            ["Queued", metrics?.queued ?? 0, "border-[#1d4ed8]"],
-            ["Retrying", metrics?.retrying ?? 0, "border-[#c2820a]"],
-            ["DLQ", metrics?.dlq_size ?? 0, "border-[#c93b2b]"],
-            ["In Flight", workerStatus?.in_flight ?? 0, "border-[#1d4ed8]"],
-            ["BYOK Keys", workerStatus?.pending_byok_secrets ?? 0, "border-[#c2820a]"],
-            ["Avg Try", metrics?.avg_attempts ?? 0, "border-neutral-950"],
-          ].map(([label, val, accent], idx) => (
+        {/* Metrics Strip */}
+        <section className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {statCards.map(([label, value, dot]) => (
             <div
-              key={String(label)}
-              className={`border-t-4 ${String(accent)} px-4 py-3 ${
-                idx > 0 ? "border-l border-neutral-300 dark:border-neutral-800" : ""
-              }`}
+              key={label}
+              className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5"
             >
-              <div className="font-mono text-[10px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
-                {label}
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase text-zinc-400">
+                <span>{label}</span>
+                <span className={`h-2 w-2 rounded-full ${dot}`} />
               </div>
-              <div className="mt-1 font-mono text-xl font-bold">{val}</div>
+              <div className="mt-1.5 font-mono text-2xl font-semibold">
+                {value}
+              </div>
             </div>
           ))}
         </section>
 
-        <section className="grid grid-cols-1 border-b-2 border-neutral-950 lg:grid-cols-12 dark:border-neutral-700">
-          <div className="border-b-2 border-neutral-950 p-5 lg:col-span-7 lg:border-b-0 lg:border-r-2 dark:border-neutral-700">
-            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em]">
+        {/* Ingest + Routing/DLQ */}
+        <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 lg:col-span-7">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-zinc-300">
               Ingest Event
             </h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase text-neutral-500">
+                <span className="mb-1 block font-mono text-[11px] text-zinc-400">
                   event_id
                 </span>
                 <input
                   type="text"
                   value={eventId}
                   onChange={(e) => setEventId(e.target.value)}
-                  className={inputClass}
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs"
                 />
               </label>
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase text-neutral-500">
+                <span className="mb-1 block font-mono text-[11px] text-zinc-400">
                   event_type
                 </span>
                 <input
                   type="text"
                   value={eventType}
                   onChange={(e) => setEventType(e.target.value)}
-                  className={inputClass}
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs"
                 />
               </label>
-              <label className="flex items-end pb-2 font-mono text-xs">
+              <label className="flex items-end pb-2 font-mono text-xs text-zinc-300">
                 <span className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={simulateFailure}
                     onChange={(e) => setSimulateFailure(e.target.checked)}
-                    className="h-4 w-4 accent-[#c93b2b]"
+                    className="h-4 w-4 rounded accent-rose-500"
                   />
                   simulate_failure
                 </span>
               </label>
             </div>
-            <div className="mt-3">
-              <span className="mb-1 block font-mono text-[10px] uppercase text-neutral-500">
+
+            <label className="mt-3 block">
+              <span className="mb-1 block font-mono text-[11px] text-zinc-400">
                 payload (JSON)
               </span>
               <textarea
                 rows={3}
                 value={payloadText}
                 onChange={(e) => setPayloadText(e.target.value)}
-                className={inputClass}
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs"
               />
-            </div>
+            </label>
+
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase text-neutral-500">
+                <span className="mb-1 block font-mono text-[11px] text-zinc-400">
                   BYOK target_url
                 </span>
                 <input
@@ -565,71 +494,85 @@ export default function DashboardPage() {
                   value={targetUrl}
                   onChange={(e) => setTargetUrl(e.target.value)}
                   placeholder="https://example.com/webhooks/events"
-                  className={inputClass}
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs"
                 />
               </label>
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase text-neutral-500">
+                <span className="mb-1 block font-mono text-[11px] text-zinc-400">
                   BYOK api_key
                 </span>
                 <input
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  className={inputClass}
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs"
                 />
               </label>
             </div>
+
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void sendEvent()} className={btnPrimary}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void sendEvent()}
+                className="rounded-lg bg-sky-600 px-4 py-2 font-mono text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+              >
                 Send Event
               </button>
-              <button type="button" onClick={() => void sendEvent(eventId)} className={btnNeutral}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void sendEvent()}
+                className="rounded-lg border border-zinc-600 px-4 py-2 font-mono text-xs font-medium hover:bg-zinc-800 disabled:opacity-50"
+              >
                 Send Duplicate
               </button>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between p-5 lg:col-span-5">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 lg:col-span-5">
             <div>
               <div className="flex items-center justify-between">
-                <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em]">
+                <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-zinc-300">
                   Routing Summary
                 </h2>
-                <span className="font-mono text-[11px] text-neutral-500">
-                  queue: {workerStatus?.queue_depth ?? 0}
-                  <span className="mx-1.5 text-neutral-400" aria-hidden="true">
-                    /
-                  </span>
-                  retries: {workerStatus?.max_retries ?? 3}
+                <span className="font-mono text-[11px] text-zinc-400">
+                  queue: {workerStatus?.queue_depth ?? 0} / retries:{" "}
+                  {workerStatus?.max_retries ?? 3}
                 </span>
               </div>
-              <div className="mt-3 overflow-x-auto border border-neutral-300 dark:border-neutral-800">
+              <div className="mt-3 overflow-x-auto rounded-lg border border-zinc-800">
                 <table className="w-full border-collapse font-mono text-xs">
                   <thead>
-                    <tr className="border-b border-neutral-300 bg-neutral-200/70 text-left dark:border-neutral-800 dark:bg-neutral-900">
-                      <th className="px-2.5 py-1.5">Handler</th>
-                      <th className="px-2.5 py-1.5">Total</th>
-                      <th className="px-2.5 py-1.5">OK</th>
-                      <th className="px-2.5 py-1.5">Active</th>
-                      <th className="px-2.5 py-1.5">DLQ</th>
+                    <tr className="border-b border-zinc-800 bg-zinc-950/80 text-left text-zinc-400">
+                      <th className="px-3 py-2">Handler</th>
+                      <th className="px-3 py-2">Total</th>
+                      <th className="px-3 py-2">OK</th>
+                      <th className="px-3 py-2">Active</th>
+                      <th className="px-3 py-2">DLQ</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(routingSummary).length === 0 ? (
+                    {Object.keys(routingSummary).length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-2.5 py-3 text-neutral-500">
+                        <td colSpan={5} className="px-3 py-3 text-zinc-500">
                           No routed events yet.
                         </td>
                       </tr>
                     ) : (
                       Object.entries(routingSummary).map(([handler, bucket]) => (
-                        <tr key={handler} className="border-b border-neutral-200 dark:border-neutral-800">
-                          <td className="px-2.5 py-1.5 font-semibold">{handler}</td>
-                          <td className="px-2.5 py-1.5">{bucket.total}</td>
-                          <td className="px-2.5 py-1.5 text-[#15803d]">{bucket.processed}</td>
-                          <td className="px-2.5 py-1.5 text-[#1d4ed8]">{bucket.active}</td>
-                          <td className="px-2.5 py-1.5 text-[#c93b2b]">{bucket.failed_dlq}</td>
+                        <tr key={handler} className="border-b border-zinc-800/70">
+                          <td className="px-3 py-2 font-medium">{handler}</td>
+                          <td className="px-3 py-2">{bucket.total}</td>
+                          <td className="px-3 py-2 text-emerald-400">
+                            {bucket.processed}
+                          </td>
+                          <td className="px-3 py-2 text-sky-400">
+                            {bucket.active}
+                          </td>
+                          <td className="px-3 py-2 text-rose-400">
+                            {bucket.failed_dlq}
+                          </td>
                         </tr>
                       ))
                     )}
@@ -638,36 +581,60 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-5 border-t border-neutral-300 pt-4 dark:border-neutral-800">
+            <div className="border-t border-zinc-800 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#c93b2b]">
+                <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-rose-400">
                   Dead Letter Queue ({dlq.length})
                 </h2>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => void replayAllDlq()} className={btnNeutral}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAdminAction("Replay All", "/dlq/replay-all", "POST")
+                    }
+                    className="rounded-md border border-zinc-600 px-2.5 py-1 font-mono text-xs hover:bg-zinc-800 disabled:opacity-50"
+                  >
                     Replay All
                   </button>
-                  <button type="button" onClick={() => void clearDlq()} className={btnDanger}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAdminAction("Purge DLQ", "/dlq", "DELETE")
+                    }
+                    className="rounded-md border border-rose-700/70 px-2.5 py-1 font-mono text-xs text-rose-300 hover:bg-rose-950 disabled:opacity-50"
+                  >
                     Purge
                   </button>
                 </div>
               </div>
               {dlq.length === 0 ? (
-                <p className="mt-2 font-mono text-xs text-neutral-500">No failed events in DLQ.</p>
+                <p className="mt-2 font-mono text-xs text-zinc-500">
+                  No failed events in DLQ.
+                </p>
               ) : (
-                <ul className="mt-2 divide-y divide-neutral-200 border border-neutral-300 dark:divide-neutral-800 dark:border-neutral-800">
+                <ul className="mt-2 divide-y divide-zinc-800 rounded-lg border border-zinc-800">
                   {dlq.map((item) => (
                     <li
                       key={item.event_id}
                       className="flex items-center justify-between gap-2 px-3 py-2 font-mono text-xs"
                     >
                       <span className="truncate">
-                        <strong>{item.event_id}</strong> — {item.error_message || "failed"}
+                        <strong>{item.event_id}</strong> —{" "}
+                        {item.error_message || "failed"}
                       </span>
                       <button
                         type="button"
-                        onClick={() => void replayItem(item.event_id)}
-                        className={btnNeutral}
+                        disabled={busy}
+                        onClick={() =>
+                          void runAdminAction(
+                            `Replay ${item.event_id}`,
+                            `/dlq/${encodeURIComponent(item.event_id)}/replay`,
+                            "POST"
+                          )
+                        }
+                        className="rounded border border-zinc-600 px-2 py-1 text-[11px] hover:bg-zinc-800 disabled:opacity-50"
                       >
                         Replay
                       </button>
@@ -679,16 +646,17 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="border-b-2 border-neutral-950 p-5 dark:border-neutral-700">
+        {/* Events Table */}
+        <section className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em]">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-zinc-300">
               Events ({events.length})
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="border border-neutral-400 bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+                className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-xs"
               >
                 <option value="">All statuses</option>
                 <option value="queued">queued</option>
@@ -701,20 +669,24 @@ export default function DashboardPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search id, type, payload..."
-                className="w-56 border border-neutral-400 bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+                className="w-56 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-xs"
               />
               {searchQuery && (
-                <button type="button" onClick={() => setSearchQuery("")} className={btnNeutral}>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="rounded-lg border border-zinc-600 px-3 py-1.5 font-mono text-xs hover:bg-zinc-800"
+                >
                   Clear
                 </button>
               )}
             </div>
           </div>
 
-          <div className="mt-3 overflow-x-auto border border-neutral-300 dark:border-neutral-800">
+          <div className="mt-3 overflow-x-auto rounded-lg border border-zinc-800">
             <table className="w-full border-collapse font-mono text-xs">
               <thead>
-                <tr className="border-b border-neutral-300 bg-neutral-200/70 text-left dark:border-neutral-800 dark:bg-neutral-900">
+                <tr className="border-b border-zinc-800 bg-zinc-950/80 text-left text-zinc-400">
                   <th className="px-3 py-2">ID</th>
                   <th className="px-3 py-2">Type</th>
                   <th className="px-3 py-2">Status</th>
@@ -727,7 +699,7 @@ export default function DashboardPage() {
               <tbody>
                 {events.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-3 py-4 text-neutral-500">
+                    <td colSpan={7} className="px-3 py-4 text-zinc-500">
                       No matching events.
                     </td>
                   </tr>
@@ -735,13 +707,13 @@ export default function DashboardPage() {
                   events.map((ev) => (
                     <tr
                       key={ev.event_id}
-                      className="border-b border-neutral-200 hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-900/60"
+                      className="border-b border-zinc-800/70 hover:bg-zinc-800/40"
                     >
-                      <td className="px-3 py-2 font-semibold">{ev.event_id}</td>
+                      <td className="px-3 py-2 font-medium">{ev.event_id}</td>
                       <td className="px-3 py-2">{ev.event_type}</td>
                       <td className="px-3 py-2">
                         <span
-                          className={`inline-block border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${statusTone(ev.status)}`}
+                          className={`inline-block rounded border px-2 py-0.5 text-[10px] font-semibold uppercase ${badgeClass(ev.status)}`}
                         >
                           {ev.status}
                         </span>
@@ -753,15 +725,30 @@ export default function DashboardPage() {
                         <div className="inline-flex gap-1.5">
                           <button
                             type="button"
-                            onClick={() => void requeueEventRow(ev.event_id)}
-                            className={btnNeutral}
+                            disabled={busy}
+                            onClick={() =>
+                              void runAdminAction(
+                                `Requeue ${ev.event_id}`,
+                                `/events/${encodeURIComponent(ev.event_id)}/requeue`,
+                                "POST",
+                                { simulate_failure: false }
+                              )
+                            }
+                            className="rounded border border-zinc-600 px-2.5 py-1 text-[11px] hover:bg-zinc-800 disabled:opacity-50"
                           >
                             Requeue
                           </button>
                           <button
                             type="button"
-                            onClick={() => void deleteEventRow(ev.event_id)}
-                            className={btnDanger}
+                            disabled={busy}
+                            onClick={() =>
+                              void runAdminAction(
+                                `Delete ${ev.event_id}`,
+                                `/events/${encodeURIComponent(ev.event_id)}`,
+                                "DELETE"
+                              )
+                            }
+                            className="rounded border border-rose-700/70 px-2.5 py-1 text-[11px] text-rose-300 hover:bg-rose-950 disabled:opacity-50"
                           >
                             Delete
                           </button>
@@ -775,19 +762,20 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="p-5">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em]">
+        {/* Audit Log */}
+        <section className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+          <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-zinc-300">
             Audit Log ({audit.length})
           </h2>
           {audit.length === 0 ? (
-            <p className="mt-2 font-mono text-xs text-neutral-500">
+            <p className="mt-2 font-mono text-xs text-zinc-500">
               No audit records visible (requires admin access in internal mode).
             </p>
           ) : (
-            <div className="mt-3 overflow-x-auto border border-neutral-300 dark:border-neutral-800">
+            <div className="mt-3 overflow-x-auto rounded-lg border border-zinc-800">
               <table className="w-full border-collapse font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-neutral-300 bg-neutral-200/70 text-left dark:border-neutral-800 dark:bg-neutral-900">
+                  <tr className="border-b border-zinc-800 bg-zinc-950/80 text-left text-zinc-400">
                     <th className="px-3 py-2">ID</th>
                     <th className="px-3 py-2">Action</th>
                     <th className="px-3 py-2">Mode</th>
@@ -798,13 +786,15 @@ export default function DashboardPage() {
                 </thead>
                 <tbody>
                   {audit.map((entry) => (
-                    <tr key={entry.id} className="border-b border-neutral-200 dark:border-neutral-800">
+                    <tr key={entry.id} className="border-b border-zinc-800/70">
                       <td className="px-3 py-2">{entry.id}</td>
-                      <td className="px-3 py-2 font-semibold">{entry.action}</td>
+                      <td className="px-3 py-2 font-medium">{entry.action}</td>
                       <td className="px-3 py-2">{entry.actor_mode}</td>
                       <td className="px-3 py-2">{entry.target_id || "-"}</td>
                       <td className="px-3 py-2">{entry.detail || "-"}</td>
-                      <td className="px-3 py-2 text-neutral-500">{entry.created_at}</td>
+                      <td className="px-3 py-2 text-zinc-400">
+                        {entry.created_at}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -813,6 +803,6 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
