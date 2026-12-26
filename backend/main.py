@@ -246,6 +246,17 @@ async def routing_summary():
     for record in store.events.values():
         handler = str(record.payload.get("routed_to") or route_event(record.event_type))
         bucket = summary.setdefault(handler, {"total" : 0, "processed" : 0, "failed_dlq" : 0, "active" : 0})
+        bucket["total"] += 1
+        if record.status == "processed":
+            bucket["processed"] += 1
+        elif record.status == "processed":
+            bucket["failed_dlq"] += 1
+        else:
+            bucket["active"] += 1
+    return summary
+
+
+        
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
