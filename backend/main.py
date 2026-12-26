@@ -310,6 +310,8 @@ async def prune_old_events(body: Optional[PruneIn] = None):
     for event_id in removed_ids:
         store.events.pop(event_id, None)
         store.processed_ids.discard(event_id)
+        store.dlq_ids.discard(event_id)
+        discard_byok_secret(event_id)
         store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
     db_removed = db.delete_events_before(cutoff_iso)
     removed_count = max(len(removed_ids), db_removed)
@@ -330,6 +332,8 @@ async def delete_event(event_id : str):
         raise HTTPException(status_code = 409, detail = "Cannot delete an in flight event")
     store.events.pop(event_id, None)
     store.processed_ids.discard(event_id)
+    store.dlq_ids.discard(event_id)
+    discard_byok_secret(event_id)
     store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
     db.delete_event_row(event_id)
     db.record_audit(
