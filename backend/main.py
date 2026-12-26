@@ -314,8 +314,13 @@ async def export_events(format : str = "json", pattern = "^(json|jsonl)$", statu
         body = "\n".join(json.dump(row) for row in serialized) + ("\n" if serialized else "")
         return Response(
             content = body,
-            media_type = "application"
+            media_type = "application/x-ndjson; charset = utf-8",
+            headers = {"Content-Disposition" : 'attachment; filename = "events.jsonl"'}
         )
+    return Response(
+
+        
+    )
 
 @app.get("/dlq")
 async def list_dlq():
