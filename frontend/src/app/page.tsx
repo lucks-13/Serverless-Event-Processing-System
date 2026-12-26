@@ -67,13 +67,13 @@ const DEFAULT_API =
 function statusPill(status: string): string {
   switch (status) {
     case "processed":
-      return "border-[#38B28D]/60 bg-[#38B28D]/15 text-[#7CE0C0]";
+      return "border-[#059669] bg-[#D1FAE5] text-[#065F46]";
     case "failed_dlq":
-      return "border-[#E06A5E]/60 bg-[#E06A5E]/15 text-[#F4A299]";
+      return "border-[#E11D48] bg-[#FFE4E6] text-[#9F1239]";
     case "retrying":
-      return "border-[#D49B35]/60 bg-[#D49B35]/15 text-[#F0C26B]";
+      return "border-[#EA580C] bg-[#FFEDD5] text-[#9A3412]";
     default:
-      return "border-[#4EA8DE]/60 bg-[#4EA8DE]/15 text-[#8FD0F5]";
+      return "border-[#2563EB] bg-[#DBEAFE] text-[#1E40AF]";
   }
 }
 
@@ -82,7 +82,9 @@ export default function DashboardPage() {
   const [adminToken, setAdminToken] = useState("");
   const [eventId, setEventId] = useState("evt-100");
   const [eventType, setEventType] = useState("order.created");
-  const [payloadText, setPayloadText] = useState('{"amount": 49, "currency": "USD"}');
+  const [payloadText, setPayloadText] = useState(
+    '{"amount": 49, "currency": "USD"}'
+  );
   const [targetUrl, setTargetUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [simulateFailure, setSimulateFailure] = useState(false);
@@ -94,13 +96,15 @@ export default function DashboardPage() {
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [workerStatus, setWorkerStatus] = useState<WorkerStatus | null>(null);
-  const [routingSummary, setRoutingSummary] = useState<Record<string, RoutingBucket>>({});
+  const [routingSummary, setRoutingSummary] = useState<
+    Record<string, RoutingBucket>
+  >({});
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [dlq, setDlq] = useState<EventRecord[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
   const [notice, setNotice] = useState("");
-  const [lastSyncedAt, setLastSyncedAt] = useState<string>("");
+  const [lastSyncedAt, setLastSyncedAt] = useState("");
   const [busy, setBusy] = useState(false);
 
   const base = useMemo(() => apiUrl.replace(/\/+$/, ""), [apiUrl]);
@@ -114,7 +118,9 @@ export default function DashboardPage() {
     const trimmedSearch = searchQuery.trim();
     const eventsUrl = trimmedSearch
       ? `${base}/events/search?q=${encodeURIComponent(trimmedSearch)}`
-      : `${base}/events${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""}`;
+      : `${base}/events${
+          statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""
+        }`;
 
     const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
       fetch(`${base}/health`),
@@ -125,7 +131,14 @@ export default function DashboardPage() {
       fetch(`${base}/dlq`),
     ]);
 
-    if (!hRes.ok || !mRes.ok || !wRes.ok || !rRes.ok || !eRes.ok || !dRes.ok) {
+    if (
+      !hRes.ok ||
+      !mRes.ok ||
+      !wRes.ok ||
+      !rRes.ok ||
+      !eRes.ok ||
+      !dRes.ok
+    ) {
       throw new Error("Backend returned an error");
     }
 
@@ -145,7 +158,10 @@ export default function DashboardPage() {
     setEvents(eData);
     setDlq(dData);
     setSelectedEvent((prev) =>
-      prev ? (eData as EventRecord[]).find((row) => row.event_id === prev.event_id) ?? prev : null
+      prev
+        ? (eData as EventRecord[]).find((row) => row.event_id === prev.event_id) ??
+          prev
+        : null
     );
 
     try {
@@ -250,7 +266,8 @@ export default function DashboardPage() {
     try {
       const headers: HeadersInit = { ...adminHeaders() };
       if (body !== undefined) {
-        (headers as Record<string, string>)["Content-Type"] = "application/json";
+        (headers as Record<string, string>)["Content-Type"] =
+          "application/json";
       }
       const res = await fetch(`${base}${path}`, {
         method,
@@ -288,63 +305,111 @@ export default function DashboardPage() {
   }
 
   const fieldCls =
-    "w-full border border-[#314744] bg-[#0C1413] px-3 py-2 font-mono text-xs text-[#E5E2D6] placeholder:text-[#6B807B] focus:border-[#D49B35] focus:outline-none";
-  const btnBrass =
-    "border border-[#E7BA63]/60 bg-[#D49B35] px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111A19] transition hover:bg-[#E2AD4A] disabled:opacity-45 cursor-pointer";
-  const btnSage =
-    "border border-[#4B6B66] bg-[#1D2C2A] px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E5E2D6] transition hover:border-[#D49B35] hover:text-[#F0C26B] disabled:opacity-45 cursor-pointer";
-  const btnCoral =
-    "border border-[#E06A5E]/65 bg-[#3A1E1C] px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F4A299] transition hover:bg-[#E06A5E] hover:text-[#111A19] disabled:opacity-45 cursor-pointer";
+    "w-full border-2 border-[#1E2559]/25 bg-[#FFFDF7] px-3 py-2 font-mono text-xs text-[#1E2559] placeholder:text-[#6B729E] focus:border-[#2563EB] focus:outline-none";
+  const btnPrimary =
+    "border-2 border-[#1E2559] bg-[#2563EB] px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shadow-[3px_3px_0px_#1E2559] transition hover:bg-[#1D4ED8] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-45 cursor-pointer";
+  const btnMint =
+    "border-2 border-[#1E2559] bg-[#059669] px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shadow-[3px_3px_0px_#1E2559] transition hover:bg-[#047857] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-45 cursor-pointer";
+  const btnInk =
+    "border-2 border-[#1E2559] bg-[#FFFDF7] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#1E2559] shadow-[3px_3px_0px_#F59E0B] transition hover:bg-[#FDECC8] disabled:opacity-45 cursor-pointer";
+  const btnDanger =
+    "border-2 border-[#1E2559] bg-[#E11D48] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shadow-[3px_3px_0px_#1E2559] transition hover:bg-[#BE123C] disabled:opacity-45 cursor-pointer";
 
-  const kpis: Array<[string, number | string, string]> = [
-    ["Events", metrics?.total_events ?? 0, "#9FB0AA"],
-    ["Processed", metrics?.processed ?? 0, "#38B28D"],
-    ["Queued", metrics?.queued ?? 0, "#4EA8DE"],
-    ["Retrying", metrics?.retrying ?? 0, "#D49B35"],
-    ["DLQ", metrics?.dlq_size ?? 0, "#E06A5E"],
-    ["In Flight", workerStatus?.in_flight ?? 0, "#9D8DF1"],
-    ["BYOK Keys", workerStatus?.pending_byok_secrets ?? 0, "#F0C26B"],
-    ["Avg Try", metrics?.avg_attempts ?? 0, "#7CE0C0"],
+  const kpis: Array<{
+    label: string;
+    value: number | string;
+    accent: string;
+    bg: string;
+  }> = [
+    {
+      label: "Events",
+      value: metrics?.total_events ?? 0,
+      accent: "#2563EB",
+      bg: "#EFF6FF",
+    },
+    {
+      label: "Processed",
+      value: metrics?.processed ?? 0,
+      accent: "#059669",
+      bg: "#ECFDF5",
+    },
+    {
+      label: "Queued",
+      value: metrics?.queued ?? 0,
+      accent: "#0891B2",
+      bg: "#ECFEFF",
+    },
+    {
+      label: "Retrying",
+      value: metrics?.retrying ?? 0,
+      accent: "#EA580C",
+      bg: "#FFF7ED",
+    },
+    {
+      label: "DLQ",
+      value: metrics?.dlq_size ?? 0,
+      accent: "#E11D48",
+      bg: "#FFF1F2",
+    },
+    {
+      label: "In Flight",
+      value: workerStatus?.in_flight ?? 0,
+      accent: "#7C3AED",
+      bg: "#F5F3FF",
+    },
+    {
+      label: "BYOK Keys",
+      value: workerStatus?.pending_byok_secrets ?? 0,
+      accent: "#D97706",
+      bg: "#FEF3C7",
+    },
+    {
+      label: "Avg Try",
+      value: metrics?.avg_attempts ?? 0,
+      accent: "#1E2559",
+      bg: "#FDECC8",
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-[#111A19] text-[#E5E2D6] selection:bg-[#D49B35] selection:text-[#111A19]">
-      <div className="mx-auto max-w-[1400px] border-x border-[#2B3E3B]">
-        <header className="grid grid-cols-1 border-b-2 border-[#46615D] bg-[#162220] lg:grid-cols-12">
+    <div className="min-h-screen bg-[#FFF7E6] text-[#1E2559] selection:bg-[#F59E0B] selection:text-[#1E2559]">
+      <div className="mx-auto max-w-[1420px] px-4 py-6 sm:px-6">
+        <header className="grid grid-cols-1 border-2 border-[#1E2559] bg-[#FFFDF7] shadow-[6px_6px_0px_#2563EB] lg:grid-cols-12">
           <div className="flex items-stretch lg:col-span-7">
-            <div className="flex w-3 shrink-0 flex-col">
-              <span className="flex-1 bg-[#E06A5E]" />
-              <span className="flex-1 bg-[#D49B35]" />
-              <span className="flex-1 bg-[#38B28D]" />
+            <div className="flex w-4 shrink-0 flex-col border-r-2 border-[#1E2559]">
+              <span className="flex-1 bg-[#E11D48]" />
+              <span className="flex-1 bg-[#F59E0B]" />
+              <span className="flex-1 bg-[#059669]" />
+              <span className="flex-1 bg-[#2563EB]" />
             </div>
             <div className="px-5 py-4">
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[#9FB0AA]">
-                <span>FastAPI + Next.js</span>
-                <span aria-hidden="true">/</span>
+              <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#4B558A]">
+                <span className="bg-[#FEF3C7] px-2 py-0.5 text-[#92400E]">
+                  FastAPI + Next.js
+                </span>
                 <span>Idempotent Queue</span>
-                <span aria-hidden="true">/</span>
                 <span>Synced {lastSyncedAt || "--:--:--"}</span>
               </div>
-              <h1 className="mt-1 text-2xl font-bold tracking-[-0.03em] text-[#F1EEE4] sm:text-[28px]">
+              <h1 className="mt-1.5 text-2xl font-black tracking-[-0.03em] text-[#1E2559] sm:text-3xl">
                 Event Control Plane
               </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2B3E3B] bg-[#1A2927] px-5 py-3 font-mono text-[11px] lg:col-span-5 lg:justify-end lg:border-t-0 lg:border-l">
-            <span className="border border-[#38B28D]/45 bg-[#111A19] px-2.5 py-1 uppercase text-[#7CE0C0]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#1E2559] bg-[#FDECC8] px-5 py-3.5 font-mono text-[11px] font-bold lg:col-span-5 lg:justify-end lg:border-t-0 lg:border-l-2">
+            <span className="border border-[#1E2559] bg-[#FFFDF7] px-2.5 py-1 uppercase">
               {health?.mode ?? "offline"}
             </span>
-            <span className="border border-[#4EA8DE]/45 bg-[#111A19] px-2.5 py-1 uppercase text-[#8FD0F5]">
+            <span className="border border-[#1E2559] bg-[#FFFDF7] px-2.5 py-1 uppercase">
               auth: {health?.auth_required ? "token" : "open"}
             </span>
             <button
               type="button"
               onClick={() => setLivePoll((v) => !v)}
-              className={`border px-2.5 py-1 uppercase cursor-pointer ${
+              className={`border-2 border-[#1E2559] px-2.5 py-1 uppercase cursor-pointer ${
                 livePoll
-                  ? "border-[#38B28D] bg-[#38B28D] font-semibold text-[#111A19]"
-                  : "border-[#4B6B66] bg-[#111A19] text-[#E5E2D6] hover:border-[#D49B35]"
+                  ? "bg-[#059669] text-[#FFFDF7]"
+                  : "bg-[#FFFDF7] text-[#1E2559]"
               }`}
             >
               {livePoll ? "Live 3s" : "Manual"}
@@ -353,7 +418,7 @@ export default function DashboardPage() {
               href={`${base}/metrics/prometheus`}
               target="_blank"
               rel="noreferrer"
-              className="border border-[#314744] bg-[#111A19] px-2 py-1 text-[#F0C26B] hover:border-[#D49B35]"
+              className="border border-[#2563EB] bg-[#DBEAFE] px-2 py-1 text-[#1E40AF] hover:bg-[#BFDBFE]"
             >
               Prom
             </a>
@@ -361,7 +426,7 @@ export default function DashboardPage() {
               href={exportUrl("json")}
               target="_blank"
               rel="noreferrer"
-              className="border border-[#314744] bg-[#111A19] px-2 py-1 text-[#E5E2D6] hover:border-[#4EA8DE]"
+              className="border border-[#0891B2] bg-[#CFFAFE] px-2 py-1 text-[#155E75] hover:bg-[#A5F3FC]"
             >
               JSON
             </a>
@@ -369,16 +434,16 @@ export default function DashboardPage() {
               href={exportUrl("jsonl")}
               target="_blank"
               rel="noreferrer"
-              className="border border-[#314744] bg-[#111A19] px-2 py-1 text-[#E5E2D6] hover:border-[#4EA8DE]"
+              className="border border-[#7C3AED] bg-[#EDE9FE] px-2 py-1 text-[#5B21B6] hover:bg-[#DDD6FE]"
             >
               JSONL
             </a>
           </div>
         </header>
 
-        <section className="grid grid-cols-1 gap-3 border-b border-[#2B3E3B] bg-[#141F1E] px-5 py-3.5 md:grid-cols-12">
+        <section className="mt-5 grid grid-cols-1 gap-3 border-2 border-[#1E2559] bg-[#FDECC8] p-4 shadow-[4px_4px_0px_#1E2559] md:grid-cols-12">
           <label className="md:col-span-4">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.18em] text-[#9FB0AA]">
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
               Backend Endpoint
             </span>
             <input
@@ -389,7 +454,7 @@ export default function DashboardPage() {
             />
           </label>
           <label className="md:col-span-3">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.18em] text-[#9FB0AA]">
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
               Admin Token
             </span>
             <input
@@ -400,26 +465,33 @@ export default function DashboardPage() {
               className={fieldCls}
             />
           </label>
-          <div className="flex flex-wrap items-end gap-2 md:col-span-5">
-            <button type="button" disabled={busy} onClick={() => void refresh()} className={btnSage}>
+          <div className="flex flex-wrap items-end gap-2.5 md:col-span-5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void refresh()}
+              className={btnInk}
+            >
               Refresh
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => void runAdminAction("Seed Demo", "/demo/seed", "POST")}
-              className={btnBrass}
+              className={btnMint}
             >
               Seed Demo
             </button>
-            <label className="flex items-center gap-1.5 border border-[#314744] bg-[#0C1413] px-2.5 py-2 font-mono text-[11px]">
-              <span className="text-[#9FB0AA]">TTL(m)</span>
+            <label className="flex items-center gap-1.5 border-2 border-[#1E2559] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[11px] font-semibold">
+              <span className="text-[#4B558A]">TTL(m)</span>
               <input
                 type="number"
                 min={1}
                 value={pruneMinutes}
-                onChange={(e) => setPruneMinutes(Math.max(1, Number(e.target.value) || 1440))}
-                className="w-16 bg-transparent text-right text-[#E5E2D6] outline-none"
+                onChange={(e) =>
+                  setPruneMinutes(Math.max(1, Number(e.target.value) || 1440))
+                }
+                className="w-16 bg-transparent text-right text-[#1E2559] outline-none"
               />
             </label>
             <button
@@ -430,7 +502,7 @@ export default function DashboardPage() {
                   older_than_minutes: pruneMinutes,
                 })
               }
-              className={btnCoral}
+              className={btnDanger}
             >
               Prune
             </button>
@@ -438,7 +510,7 @@ export default function DashboardPage() {
         </section>
 
         {notice && (
-          <div className="flex items-center justify-between border-b border-[#D49B35]/60 bg-[#2C2414] px-5 py-2 font-mono text-xs text-[#F5D28A]">
+          <div className="mt-4 flex items-center justify-between border-2 border-[#1E2559] bg-[#FEF3C7] px-4 py-2.5 font-mono text-xs font-bold text-[#92400E] shadow-[3px_3px_0px_#EA580C]">
             <span>{notice}</span>
             <button
               type="button"
@@ -450,41 +522,45 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <section className="grid grid-cols-2 border-b-2 border-[#46615D] bg-[#182624] sm:grid-cols-4 lg:grid-cols-8">
-          {kpis.map(([label, value, color], idx) => (
+        <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {kpis.map((kpi) => (
             <div
-              key={label}
-              className={`px-4 py-3.5 ${idx > 0 ? "border-l border-[#2B3E3B]" : ""}`}
+              key={kpi.label}
+              className="border-2 border-[#1E2559] p-3.5 shadow-[3px_3px_0px_#1E2559]"
+              style={{ backgroundColor: kpi.bg }}
             >
-              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#9FB0AA]">
-                <span className="h-1.5 w-1.5" style={{ backgroundColor: color }} />
-                <span>{label}</span>
+              <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#4B558A]">
+                <span>{kpi.label}</span>
+                <span
+                  className="h-2.5 w-2.5 border border-[#1E2559]"
+                  style={{ backgroundColor: kpi.accent }}
+                />
               </div>
-              <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-[#F1EEE4]">
-                {value}
+              <div className="mt-1.5 font-mono text-2xl font-black text-[#1E2559] tabular-nums">
+                {kpi.value}
               </div>
             </div>
           ))}
         </section>
 
-        <div className="border-b border-[#2B3E3B] bg-[#111A19] p-5">
+        <div className="mt-5">
           <TelemetryGraphs events={events} routingSummary={routingSummary} />
         </div>
 
-        <section className="grid grid-cols-1 border-b border-[#2B3E3B] lg:grid-cols-12">
-          <div className="border-b border-[#2B3E3B] bg-[#162220] p-5 lg:col-span-7 lg:border-b-0 lg:border-r">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#E5E2D6]">
+        <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#7C3AED] lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-[#1E2559]/15 pb-2.5">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
                 Ingest Event
               </h2>
-              <span className="font-mono text-[10px] text-[#9FB0AA]">
-                order.* → billing · iot.* → telemetry
+              <span className="bg-[#EDE9FE] px-2 py-0.5 font-mono text-[10px] font-bold text-[#5B21B6]">
+                order.* -> billing · iot.* -> telemetry
               </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#9FB0AA]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
                   event_id
                 </span>
                 <input
@@ -495,7 +571,7 @@ export default function DashboardPage() {
                 />
               </label>
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#9FB0AA]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
                   event_type
                 </span>
                 <input
@@ -505,13 +581,13 @@ export default function DashboardPage() {
                   className={fieldCls}
                 />
               </label>
-              <label className="flex items-end pb-2 font-mono text-xs text-[#E5E2D6]">
+              <label className="flex items-end pb-2 font-mono text-xs font-semibold text-[#1E2559]">
                 <span className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={simulateFailure}
                     onChange={(e) => setSimulateFailure(e.target.checked)}
-                    className="h-4 w-4 accent-[#E06A5E]"
+                    className="h-4 w-4 accent-[#E11D48]"
                   />
                   simulate_failure
                 </span>
@@ -519,7 +595,7 @@ export default function DashboardPage() {
             </div>
 
             <label className="mt-3 block">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#9FB0AA]">
+              <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
                 payload (JSON)
               </span>
               <textarea
@@ -532,7 +608,7 @@ export default function DashboardPage() {
 
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#9FB0AA]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
                   BYOK target_url
                 </span>
                 <input
@@ -544,7 +620,7 @@ export default function DashboardPage() {
                 />
               </label>
               <label>
-                <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#9FB0AA]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
                   BYOK api_key
                 </span>
                 <input
@@ -556,35 +632,41 @@ export default function DashboardPage() {
               </label>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => void sendEvent()} className={btnBrass}>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void sendEvent()}
+                className={btnPrimary}
+              >
                 Dispatch Event
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void sendEvent(eventId)}
-                className={btnSage}
+                className={btnInk}
               >
                 Test Duplicate
               </button>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-5 bg-[#131E1D] p-5 lg:col-span-5">
+          <div className="flex flex-col justify-between gap-5 border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#0891B2] lg:col-span-5">
             <div>
-              <div className="flex items-center justify-between">
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#E5E2D6]">
+              <div className="flex items-center justify-between border-b border-[#1E2559]/15 pb-2.5">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
                   Routing Matrix
                 </h2>
-                <span className="font-mono text-[10px] text-[#9FB0AA]">
-                  depth {workerStatus?.queue_depth ?? 0} · max {workerStatus?.max_retries ?? 3}x
+                <span className="bg-[#E0F2FE] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0369A1]">
+                  depth {workerStatus?.queue_depth ?? 0} · max{" "}
+                  {workerStatus?.max_retries ?? 3}x
                 </span>
               </div>
-              <div className="mt-3 overflow-x-auto border border-[#314744]">
+              <div className="mt-3 overflow-x-auto border border-[#1E2559]/25">
                 <table className="w-full border-collapse font-mono text-xs">
                   <thead>
-                    <tr className="border-b border-[#314744] bg-[#1D2C2A] text-left text-[10px] uppercase text-[#9FB0AA]">
+                    <tr className="border-b border-[#1E2559]/20 bg-[#FDECC8] text-left text-[10px] uppercase text-[#1E2559]">
                       <th className="px-3 py-2">Handler</th>
                       <th className="px-2.5 py-2">Total</th>
                       <th className="px-2.5 py-2">OK</th>
@@ -595,18 +677,29 @@ export default function DashboardPage() {
                   <tbody>
                     {Object.keys(routingSummary).length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-3 py-3 text-[#7C918C]">
+                        <td colSpan={5} className="px-3 py-3 text-[#4B558A]">
                           No handlers active yet.
                         </td>
                       </tr>
                     ) : (
                       Object.entries(routingSummary).map(([handler, b]) => (
-                        <tr key={handler} className="border-b border-[#243633]">
-                          <td className="px-3 py-2 font-semibold text-[#F1EEE4]">{handler}</td>
+                        <tr
+                          key={handler}
+                          className="border-b border-[#1E2559]/10 bg-[#FFF7E6]"
+                        >
+                          <td className="px-3 py-2 font-bold text-[#1E2559]">
+                            {handler}
+                          </td>
                           <td className="px-2.5 py-2 tabular-nums">{b.total}</td>
-                          <td className="px-2.5 py-2 tabular-nums text-[#7CE0C0]">{b.processed}</td>
-                          <td className="px-2.5 py-2 tabular-nums text-[#8FD0F5]">{b.active}</td>
-                          <td className="px-2.5 py-2 tabular-nums text-[#F4A299]">{b.failed_dlq}</td>
+                          <td className="px-2.5 py-2 font-bold text-[#059669] tabular-nums">
+                            {b.processed}
+                          </td>
+                          <td className="px-2.5 py-2 font-bold text-[#2563EB] tabular-nums">
+                            {b.active}
+                          </td>
+                          <td className="px-2.5 py-2 font-bold text-[#E11D48] tabular-nums">
+                            {b.failed_dlq}
+                          </td>
                         </tr>
                       ))
                     )}
@@ -615,41 +708,48 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="border-t border-[#2B3E3B] pt-4">
+            <div className="border-t-2 border-[#1E2559]/15 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#F4A299]">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#E11D48]">
                   Dead Letter Queue ({dlq.length})
                 </h2>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void runAdminAction("Replay All", "/dlq/replay-all", "POST")}
-                    className={btnSage}
+                    onClick={() =>
+                      void runAdminAction("Replay All", "/dlq/replay-all", "POST")
+                    }
+                    className={btnInk}
                   >
                     Replay All
                   </button>
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void runAdminAction("Purge DLQ", "/dlq", "DELETE")}
-                    className={btnCoral}
+                    onClick={() =>
+                      void runAdminAction("Purge DLQ", "/dlq", "DELETE")
+                    }
+                    className={btnDanger}
                   >
                     Purge
                   </button>
                 </div>
               </div>
               {dlq.length === 0 ? (
-                <p className="mt-2 font-mono text-xs text-[#7C918C]">Queue clear.</p>
+                <p className="mt-2 border border-dashed border-[#059669]/40 bg-[#ECFDF5] px-3 py-2 font-mono text-xs font-semibold text-[#065F46]">
+                  Queue clear.
+                </p>
               ) : (
-                <ul className="mt-2.5 divide-y divide-[#243633] border border-[#314744]">
+                <ul className="mt-2.5 divide-y divide-[#1E2559]/15 border-2 border-[#1E2559]">
                   {dlq.map((item) => (
                     <li
                       key={item.event_id}
-                      className="flex items-center justify-between gap-2 bg-[#162220] px-3 py-2 font-mono text-xs"
+                      className="flex items-center justify-between gap-2 bg-[#FFF1F2] px-3 py-2 font-mono text-xs"
                     >
-                      <span className="truncate">
-                        <strong>{item.event_id}</strong> · {item.error_message || "failed"}
+                      <span className="truncate text-[#9F1239]">
+                        <strong>{item.event_id}</strong> ·{" "}
+                        {item.error_message || "failed"}
                       </span>
                       <button
                         type="button"
@@ -661,7 +761,7 @@ export default function DashboardPage() {
                             "POST"
                           )
                         }
-                        className={btnSage}
+                        className={btnInk}
                       >
                         Replay
                       </button>
@@ -673,17 +773,17 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="grid grid-cols-1 border-b border-[#2B3E3B] lg:grid-cols-12">
-          <div className="bg-[#111A19] p-5 lg:col-span-8 lg:border-r lg:border-[#2B3E3B]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]">
+        <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#F59E0B] lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2559]/15 pb-3">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
                 Event Ledger ({events.length})
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="border border-[#314744] bg-[#0C1413] px-2.5 py-1.5 font-mono text-xs text-[#E5E2D6]"
+                  className="border-2 border-[#1E2559]/25 bg-[#FFF7E6] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#1E2559]"
                 >
                   <option value="">All statuses</option>
                   <option value="queued">queued</option>
@@ -696,20 +796,24 @@ export default function DashboardPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter id, type, payload..."
-                  className="w-52 border border-[#314744] bg-[#0C1413] px-2.5 py-1.5 font-mono text-xs text-[#E5E2D6] placeholder:text-[#6B807B]"
+                  className="w-52 border-2 border-[#1E2559]/25 bg-[#FFF7E6] px-2.5 py-1.5 font-mono text-xs text-[#1E2559]"
                 />
                 {searchQuery && (
-                  <button type="button" onClick={() => setSearchQuery("")} className={btnSage}>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className={btnInk}
+                  >
                     Clear
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="mt-3 overflow-x-auto border border-[#314744]">
+            <div className="mt-3 overflow-x-auto border border-[#1E2559]/25">
               <table className="w-full border-collapse font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-[#314744] bg-[#1D2C2A] text-left text-[10px] uppercase text-[#9FB0AA]">
+                  <tr className="border-b border-[#1E2559]/20 bg-[#FDECC8] text-left text-[10px] uppercase text-[#1E2559]">
                     <th className="px-3 py-2">ID</th>
                     <th className="px-3 py-2">Type</th>
                     <th className="px-3 py-2">Status</th>
@@ -721,7 +825,7 @@ export default function DashboardPage() {
                 <tbody>
                   {events.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-3 py-5 text-[#7C918C]">
+                      <td colSpan={6} className="px-3 py-5 text-[#4B558A]">
                         No matching events.
                       </td>
                     </tr>
@@ -732,14 +836,16 @@ export default function DashboardPage() {
                         <tr
                           key={ev.event_id}
                           onClick={() => setSelectedEvent(ev)}
-                          className={`border-b border-[#243633] transition cursor-pointer ${
-                            activeRow ? "bg-[#233A36]" : "hover:bg-[#192826]"
+                          className={`border-b border-[#1E2559]/10 transition cursor-pointer ${
+                            activeRow
+                              ? "bg-[#DBEAFE]"
+                              : "bg-[#FFFDF7] hover:bg-[#FFF7E6]"
                           }`}
                         >
-                          <td className="px-3 py-2 font-semibold text-[#F1EEE4]">
+                          <td className="px-3 py-2 font-bold text-[#1E2559]">
                             {ev.event_id}
                             {ev.has_byok && (
-                              <span className="ml-1.5 border border-[#D49B35]/60 bg-[#D49B35]/15 px-1 text-[9px] text-[#F0C26B]">
+                              <span className="ml-1.5 border border-[#EA580C] bg-[#FFEDD5] px-1 text-[9px] font-bold text-[#9A3412]">
                                 BYOK
                               </span>
                             )}
@@ -747,12 +853,14 @@ export default function DashboardPage() {
                           <td className="px-3 py-2">{ev.event_type}</td>
                           <td className="px-3 py-2">
                             <span
-                              className={`inline-block border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${statusPill(ev.status)}`}
+                              className={`inline-block border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(
+                                ev.status
+                              )}`}
                             >
                               {ev.status}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-[#9FB0AA]">{ev.delivery_mode}</td>
+                          <td className="px-3 py-2">{ev.delivery_mode}</td>
                           <td className="px-3 py-2 tabular-nums">{ev.attempts}</td>
                           <td
                             className="px-3 py-2 text-right"
@@ -765,12 +873,14 @@ export default function DashboardPage() {
                                 onClick={() =>
                                   void runAdminAction(
                                     `Requeue ${ev.event_id}`,
-                                    `/events/${encodeURIComponent(ev.event_id)}/requeue`,
+                                    `/events/${encodeURIComponent(
+                                      ev.event_id
+                                    )}/requeue`,
                                     "POST",
                                     { simulate_failure: false }
                                   )
                                 }
-                                className={btnSage}
+                                className={btnInk}
                               >
                                 Requeue
                               </button>
@@ -784,7 +894,7 @@ export default function DashboardPage() {
                                     "DELETE"
                                   )
                                 }
-                                className={btnCoral}
+                                className={btnDanger}
                               >
                                 Del
                               </button>
@@ -799,42 +909,55 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <aside className="bg-[#162220] p-5 lg:col-span-4">
-            <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]">
+          <aside className="border-2 border-[#1E2559] bg-[#FDECC8] p-5 shadow-[4px_4px_0px_#2563EB] lg:col-span-4">
+            <h2 className="border-b border-[#1E2559]/20 pb-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
               Payload Inspector
             </h2>
             {!selectedEvent ? (
-              <p className="mt-3 font-mono text-xs text-[#7C918C]">
-                Click any row in the ledger to inspect routing, delivery mode, and JSON payload.
+              <p className="mt-3 border border-dashed border-[#1E2559]/30 bg-[#FFFDF7] p-3 font-mono text-xs text-[#4B558A]">
+                Click any row in the ledger to inspect routing, delivery mode,
+                and JSON payload.
               </p>
             ) : (
               <div className="mt-3 space-y-3 font-mono text-xs">
-                <div className="flex items-center justify-between border-b border-[#2B3E3B] pb-2">
-                  <span className="font-bold text-[#F1EEE4]">{selectedEvent.event_id}</span>
-                  <span className={`border px-1.5 py-0.5 text-[10px] uppercase ${statusPill(selectedEvent.status)}`}>
+                <div className="flex items-center justify-between border-b border-[#1E2559]/20 pb-2">
+                  <span className="font-black text-[#1E2559]">
+                    {selectedEvent.event_id}
+                  </span>
+                  <span
+                    className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(
+                      selectedEvent.status
+                    )}`}
+                  >
                     {selectedEvent.status}
                   </span>
                 </div>
-                <dl className="grid grid-cols-2 gap-2 text-[11px]">
+                <dl className="grid grid-cols-2 gap-2 border border-[#1E2559]/15 bg-[#FFFDF7] p-2.5 text-[11px]">
                   <div>
-                    <dt className="text-[#9FB0AA]">Type</dt>
-                    <dd className="font-medium text-[#E5E2D6]">{selectedEvent.event_type}</dd>
+                    <dt className="text-[#4B558A]">Type</dt>
+                    <dd className="font-bold text-[#1E2559]">
+                      {selectedEvent.event_type}
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-[#9FB0AA]">Delivery</dt>
-                    <dd className="font-medium text-[#E5E2D6]">{selectedEvent.delivery_mode}</dd>
+                    <dt className="text-[#4B558A]">Delivery</dt>
+                    <dd className="font-bold text-[#0891B2]">
+                      {selectedEvent.delivery_mode}
+                    </dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-[#9FB0AA]">Target URL</dt>
-                    <dd className="truncate text-[#9FB0AA]">{selectedEvent.target_url || "simulated"}</dd>
+                    <dt className="text-[#4B558A]">Target URL</dt>
+                    <dd className="truncate text-[#1E2559]">
+                      {selectedEvent.target_url || "simulated"}
+                    </dd>
                   </div>
                 </dl>
                 {selectedEvent.error_message && (
-                  <div className="border border-[#E06A5E]/60 bg-[#3A1E1C] p-2 text-[11px] text-[#F4A299]">
+                  <div className="border-2 border-[#E11D48] bg-[#FFE4E6] p-2 text-[11px] font-semibold text-[#9F1239]">
                     {selectedEvent.error_message}
                   </div>
                 )}
-                <pre className="max-h-64 overflow-auto border border-[#314744] bg-[#0C1413] p-3 text-[11px] text-[#D7E4E0]">
+                <pre className="max-h-64 overflow-auto border-2 border-[#1E2559] bg-[#FFFDF7] p-3 text-[11px] text-[#1E2559]">
                   {JSON.stringify(selectedEvent.payload, null, 2)}
                 </pre>
               </div>
@@ -842,19 +965,19 @@ export default function DashboardPage() {
           </aside>
         </section>
 
-        <section className="bg-[#131E1D] p-5">
-          <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]">
+        <section className="mt-5 border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#059669]">
+          <h2 className="border-b border-[#1E2559]/15 pb-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
             Audit Trail ({audit.length})
           </h2>
           {audit.length === 0 ? (
-            <p className="mt-2 font-mono text-xs text-[#7C918C]">
+            <p className="mt-3 font-mono text-xs text-[#4B558A]">
               No audit records visible (provide X-Admin-Token in internal mode).
             </p>
           ) : (
-            <div className="mt-3 overflow-x-auto border border-[#314744]">
+            <div className="mt-3 overflow-x-auto border border-[#1E2559]/25">
               <table className="w-full border-collapse font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-[#314744] bg-[#1D2C2A] text-left text-[10px] uppercase text-[#9FB0AA]">
+                  <tr className="border-b border-[#1E2559]/20 bg-[#FDECC8] text-left text-[10px] uppercase text-[#1E2559]">
                     <th className="px-3 py-2">#</th>
                     <th className="px-3 py-2">Action</th>
                     <th className="px-3 py-2">Mode</th>
@@ -865,13 +988,20 @@ export default function DashboardPage() {
                 </thead>
                 <tbody>
                   {audit.map((entry) => (
-                    <tr key={entry.id} className="border-b border-[#243633]">
-                      <td className="px-3 py-2 tabular-nums text-[#9FB0AA]">{entry.id}</td>
-                      <td className="px-3 py-2 font-semibold text-[#F1EEE4]">{entry.action}</td>
+                    <tr
+                      key={entry.id}
+                      className="border-b border-[#1E2559]/10 bg-[#FFF7E6]"
+                    >
+                      <td className="px-3 py-2 tabular-nums">{entry.id}</td>
+                      <td className="px-3 py-2 font-bold text-[#1E2559]">
+                        {entry.action}
+                      </td>
                       <td className="px-3 py-2">{entry.actor_mode}</td>
                       <td className="px-3 py-2">{entry.target_id || "-"}</td>
                       <td className="px-3 py-2">{entry.detail || "-"}</td>
-                      <td className="px-3 py-2 text-[#9FB0AA]">{entry.created_at}</td>
+                      <td className="px-3 py-2 text-[#4B558A]">
+                        {entry.created_at}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
