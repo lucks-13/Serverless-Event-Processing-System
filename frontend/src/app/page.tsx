@@ -396,9 +396,16 @@ export default function DashboardPage() {
           </tr>
         </thead>
         <tbody>
-            {Object.entries(routingSummary).map(([handler, bucket]) => (
-                <tr key = {handler}></tr>
-            ))
+          {Object.entries(routingSummary).map(([handler, bucket]) => (
+            <tr key = {handler}>
+              <td>{handler}</td>
+              <td>{bucket.total}</td>
+              <td>{bucket.processed}</td>
+              <td>{bucket.active}</td>
+              <td>{bucket.failed_dlq}</td>
+            </tr>
+          ))}
+        </tbody>
       </table>
       <hr />
       <h2>Ingest Event</h2>
