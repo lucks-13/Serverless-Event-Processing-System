@@ -471,7 +471,11 @@ export default function DashboardPage() {
       </label>{" "}
       <label>
         Search:{" "}
-        <input type = "text" value={}
+        <input type = "text" value = {searchQuery} onChange = {(e) => setSearchQuery(e.target.value)} placeholder = "id, type, payload..." />
+      </label>{" "}
+      {searchQuery && (
+        <button type = "button" onClick = {() => set}
+      )}
       <table border = {1} cellPadding = {4}>
         <thead>
           <tr>
