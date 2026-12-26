@@ -1,5 +1,6 @@
 "use client";
 
+import { handler } from "next/dist/build/templates/app-route";
 import { useCallback, useEffect, useState } from "react";
 
 type EventRecord = {
@@ -386,11 +387,18 @@ export default function DashboardPage() {
       <h3>Routing Summary</h3>
       <table border = {1} cellPadding = {4}>
         <thead>
-            <tr>
-                <th>Handler</th>
-                <th>T</th>
-            </tr>
+          <tr>
+            <th>Handler</th>
+            <th>Total</th>
+            <th>Processed</th>
+            <th>Active</th>
+            <th>DLQ</th>
+          </tr>
         </thead>
+        <tbody>
+            {Object.entries(routingSummary).map(([handler, bucket]) => (
+                <tr key = {handler}></tr>
+            ))
       </table>
       <hr />
       <h2>Ingest Event</h2>
