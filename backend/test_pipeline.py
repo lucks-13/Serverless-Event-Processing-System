@@ -294,4 +294,9 @@ def test_routing_summary_and_prune():
     async def run():
         worker_task = asyncio.create_task(worker_loop())
         try:
-            tra
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                res = await client.post(
+                    "/events",
+                    json = {"events_id" : "evt-route-1", "event"}
+                )
