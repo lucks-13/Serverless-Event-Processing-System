@@ -305,4 +305,11 @@ def test_routing_summary_and_prune():
                 summary = await client.get("/events/routing-summary")
                 assert summary.status_code == 200
                 assert summary.json()["billing_handler"]["processed"] == 1
-                pruned = await client.post("/admin/prune", json = {"older_than_minutes : 1440"})
+                pruned = await client.post("/admin/prune", json = {"older_than_minutes" : 1440})
+                assert pruned.status_code == 200
+                assert pruned.json()["removed_count"] == 0
+        finally:
+            worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
+    asyncio.run(run())
