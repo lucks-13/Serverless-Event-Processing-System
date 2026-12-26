@@ -39,6 +39,9 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at)"
+        )
 
 def save_event_row(event_id : str, event_type : str, status : str, attempts : int, record : Dict[str, Any]) -> None:
     with connect() as conn:
@@ -84,7 +87,7 @@ def list_audit_rows(limit : int = 50) -> List[Dict[str, Any]]:
             ORDER BY id DESC
             LIMIT ?
             """,
-            (limit)
+            (limit,)
         ).fetchall()
     return [
         {

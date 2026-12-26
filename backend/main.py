@@ -12,7 +12,17 @@ from config import get_app_mode, get_cors_origins
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
-from worker import byok_secrets, clear_dlq, enqueue_event, get_dlq_items, replay_dlq, requeue_event, route_event, worker_loop
+from worker import (
+    byok_secrets,
+    clear_dlq,
+    enqueue_event,
+    event_queue,
+    get_dlq_items,
+    replay_dlq,
+    requeue_event,
+    route_event,
+    worker_loop,
+)
 from datetime import datetime, timedelta, timezone
 
 REQUEST_COUNT = 0
@@ -22,8 +32,10 @@ REQUEST_DURATION_SUM_SEC = 0.0
 class PruneIn(BaseModel):
     older_than_minutes : int = 1440
 
-class RequeueIn(BaseModel):
+class BatchEventsIn(BaseModel):
     events : List[EventIn]
+
+class RequeueIn(BaseModel):
     payload : Optional[Dict[str, Any]] = None
     target_url : Optional[str] = None
     api_key : Optional[str] = None
@@ -120,13 +132,6 @@ async def ingest_event(payload : EventIn):
     await enqueue_event(record, api_key = payload.api_key)
     return {"status" : "queued", "event_id" : record.event_id, "record" : record}
 
-@qpp.get("/events/{event_id}")
-async def get_event(event_id : str):
-    record = store.events.get(event_id)
-    if not record:
-        raise HTTPException(status_code = 404, detail = "Event not found")
-    return record
-
 @app.post("/events/batch", status_code = 202)
 async def ingest_events_batch(body : BatchEventsIn):
     if len(body.events) > 100:
@@ -134,7 +139,7 @@ async def ingest_events_batch(body : BatchEventsIn):
     results = []
     for payload in body.events:
         if store.is_duplicate(payload.event_id):
-            results.append({"event_id" : payload.event, "status" : "duplicate"})
+            results.append({"event_id" : payload.event_id, "status" : "duplicate"})
             continue
         try:
             safe_target_url = validate_target_url(payload.target_url)
@@ -149,7 +154,7 @@ async def ingest_events_batch(body : BatchEventsIn):
             event_id = payload.event_id,
             event_type = payload.event_type,
             payload = {**payload.payload, "routed_to" : route_event(payload.event_type)},
-            simulate_failure = payload.simulate_filure,
+            simulate_failure = payload.simulate_failure,
             target_url = safe_target_url,
             has_byok = bool(payload.api_key)
         )
@@ -225,7 +230,6 @@ async def worker_status():
         "pending_byok_secrets" : len(byok_secrets),
         "max_retries" : get_max_retries(),
         "retry_base_delay" : get_retry_base_delay()
-
     }
 
 @app.get("/events")
@@ -262,11 +266,39 @@ async def routing_summary():
         bucket["total"] += 1
         if record.status == "processed":
             bucket["processed"] += 1
-        elif record.status == "processed":
+        elif record.status == "failed_dlq":
             bucket["failed_dlq"] += 1
         else:
             bucket["active"] += 1
     return summary
+
+@app.get("/events/export")
+async def export_events(format : str = Query(default = "json", pattern = "^(json|jsonl)$"), status : Optional[str] = Query(default = None), event_type : Optional[str] = Query(default = None)):
+    items = list(store.events.values())
+    if status:
+        items = [r for r in items if r.status == status]
+    if event_type:
+        items = [r for r in items if r.event_type == event_type]
+    serialized = [r.model_dump() for r in items]
+    if format == "jsonl":
+        body = "\n".join(json.dumps(row) for row in serialized) + ("\n" if serialized else "")
+        return Response(
+            content = body,
+            media_type = "application/x-ndjson; charset=utf-8",
+            headers = {"Content-Disposition" : 'attachment; filename="events.jsonl"'}
+        )
+    return Response(
+        content = json.dumps(serialized, indent = 2),
+        media_type = "application/json; charset=utf-8",
+        headers = {"Content-Disposition" : 'attachment; filename="events.json"'}
+    )
+
+@app.get("/events/{event_id}")
+async def get_event(event_id : str):
+    record = store.events.get(event_id)
+    if not record:
+        raise HTTPException(status_code = 404, detail = "Event not found")
+    return record
 
 @app.post("/admin/prune", dependencies = [Depends(require_admin_token)])
 async def prune_old_events(body: Optional[PruneIn] = None):
@@ -313,27 +345,6 @@ async def delete_event(event_id : str):
         detail = f"previous_status = {record.status}"
     )
     return {"status" : "deleted", "event_id" : event_id}
-
-@app.get("/events/export")
-async def export_events(format : str = "json", pattern = "^(json|jsonl)$", status : Optional[str] = Query(default = None), event_type : Optional[str] = Query(default = None)):
-    items = list(store.events.values())
-    if status:
-        items = [r for r in items if r.status == status]
-    if event_type:
-        items = [r for r in items if r.event_type == event_type]
-    serialized = [r.model_dump() for r in items]
-    if format == "jsonl":
-        body = "\n".join(json.dump(row) for row in serialized) + ("\n" if serialized else "")
-        return Response(
-            content = body,
-            media_type = "application/x-ndjson; charset = utf-8",
-            headers = {"Content-Disposition" : 'attachment; filename = "events.jsonl"'}
-        )
-    return Response(
-        content = json.dumps(serialized, indent = 2),
-        media_type = "applicaion/json; charset = utf-8",
-        headers = {"Content-Disposition" : 'attachment; filename = "events.json"'}
-    )
 
 @app.get("/dlq")
 async def list_dlq():
@@ -450,5 +461,5 @@ async def get_prometheus_metrics():
     ]
     return Response(
         content = "\n".join(lines) + "\n",
-        media_type = "text/plain; version = 0.0.4",
+        media_type = "text/plain; version=0.0.4; charset=utf-8",
     )
