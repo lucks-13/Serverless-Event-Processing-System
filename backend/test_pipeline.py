@@ -326,4 +326,6 @@ def test_export_events_json_and_jsonl():
                 )
                 assert res.status_code == 202
                 await asyncio.sleep(0.35)
-                json_res = await client.get("/")
+                json_res = await client.get("/events/export", params = {"format" : "json"})
+                assert json_res.status_code == 200
+                assert any(row["event_id"] == "evt-exp-1" )
