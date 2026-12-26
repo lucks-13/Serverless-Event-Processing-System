@@ -303,4 +303,6 @@ def test_routing_summary_and_prune():
                 assert res.status_code == 202
                 await asyncio.sleep(0.35)
                 summary = await client.get("/events/routing-summary")
-                assert summary.status_code == 2
+                assert summary.status_code == 200
+                assert summary.json()["billing_handler"]["processed"] == 1
+                pruned = await client.post("/admin/prune", json = {"older_than_minutes : 1440"})
