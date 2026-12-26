@@ -237,3 +237,13 @@ def test_batch_ingest_and_get_event():
                         ]
                     }
                 )
+                assert res.status_code == 202
+                assert res.json()["queued"] == 2
+                dup_res = await client.post(
+                    "/events/batch",
+                    json = {
+                        "events" : [
+                            {"event_id" : "batch-1", "event_type" : "order.created", "payload" : {"amt" : 5}}
+                        ]
+                    }
+                )
