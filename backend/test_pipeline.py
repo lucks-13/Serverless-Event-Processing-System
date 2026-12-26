@@ -221,3 +221,10 @@ def test_requeue_processed_event():
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
     asyncio.run(run())
+
+def test_batch_ingest_and_get_event():
+    async def run():
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app = app)
+            as

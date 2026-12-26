@@ -151,6 +151,11 @@ async def ingest_events_batch(body : BatchEventsIn):
         await enqueue_event(record, api_key = payload.api_key)
         results.append({"event_id" : record.event_id, "status" : "queued"})
     queued_count = sum(1 for r in results if r["status"] == "queued")
+    return {
+        "total" : len(results),
+        "queued" : queued_count,
+        "results" : results
+    }
 
 @app.post("/events/{event_id}/requeue", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = None):
