@@ -272,7 +272,13 @@ async def prune_old_events(body: Optional[PruneIn] = None):
         store.events.pop(event_id, None)
         store.processed_ids.discard(event_id)
         store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
-    db_
+    db_removed = db.delete_events_before(cutoff_iso)
+    removed_count = max(len(removed_ids), db_removed)
+    db.record_audit(
+        action = "admin.prune",
+        actor_mode = get_app_mode(),
+        target_id = ""
+    )
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
