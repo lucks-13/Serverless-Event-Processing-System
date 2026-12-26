@@ -192,4 +192,7 @@ def test_audit_and_prometheus(monkeypatch):
 
 def test_requeue_processed_event():
     async def run():
-        worker_task = asyncio
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport =)
