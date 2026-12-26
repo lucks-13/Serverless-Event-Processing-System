@@ -115,6 +115,15 @@ async def ingest_event(payload : EventIn):
     await enqueue_event(record, api_key = payload.api_key)
     return {"status" : "queued", "event_id" : record.event_id, "record" : record}
 
+@qpp.get("/events/{event_id}")
+async def get_event(event_id : str):
+    record = store.events.get(event_id)
+    if not record:
+        raise HTTPException(status_code = 404, detail = "Event not found")
+    return record
+
+@
+
 @app.post("/events/{event_id}/requeue", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = None):
     req = body or RequeueIn()
