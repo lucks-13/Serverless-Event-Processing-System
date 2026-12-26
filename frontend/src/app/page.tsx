@@ -474,7 +474,7 @@ export default function DashboardPage() {
         <input type = "text" value = {searchQuery} onChange = {(e) => setSearchQuery(e.target.value)} placeholder = "id, type, payload..." />
       </label>{" "}
       {searchQuery && (
-        <button type = "button" onClick = {() => set}
+        <button type = "button" onClick = {() => setSearchQuery("")}>Clear</button>
       )}
       <table border = {1} cellPadding = {4}>
         <thead>
@@ -485,6 +485,7 @@ export default function DashboardPage() {
             <th>Mode</th>
             <th>BYOK</th>
             <th>Attempts</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -496,6 +497,10 @@ export default function DashboardPage() {
               <td>{ev.delivery_mode}</td>
               <td>{ev.has_byok ? "yes" : "no"}</td>
               <td>{ev.attempts}</td>
+              <td>
+                <button type = "button" onClick = {() => void requeueEventRow(ev.event_id)}>Requeue</button>{" "}
+                <button type = "button" onClick = {() => void deleteEventRow(ev.event_id)}>Delete</button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -505,31 +510,31 @@ export default function DashboardPage() {
       {audit.length === 0 ? (
         <p>No audit records visible (requires admin access in internal mode).</p>
       ) : (
-        <table border={1} cellPadding={4}>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Action</th>
-                    <th>Mode</th>
-                    <th>Target</th>
-                    <th>Detail</th>
-                    <th>Time</th>
-                </tr>
-            </thead>
-            <tbody>
-                {audit.map((entry) => (
-                    <tr key = {entry.id}>
-                        <td>{entry.id}</td>
-                        <td>{entry.action}</td>
-                        <td>{entry.actor_mode}</td>
-                        <td>{entry.target_id || "-"}</td>
-                        <td>{entry.detail || "-"}</td>
-                        <td>{entry.created_at}</td>
-                    </tr>
-                ))}
-            </tbody>
+        <table border = {1} cellPadding = {4}>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Action</th>
+              <th>Mode</th>
+              <th>Target</th>
+              <th>Detail</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {audit.map((entry) => (
+              <tr key = {entry.id}>
+                <td>{entry.id}</td>
+                <td>{entry.action}</td>
+                <td>{entry.actor_mode}</td>
+                <td>{entry.target_id || "-"}</td>
+                <td>{entry.detail || "-"}</td>
+                <td>{entry.created_at}</td>
+              </tr>
+            ))}
+          </tbody>
         </table>
-        ) }
+      )}
     </main>
   );
 }
