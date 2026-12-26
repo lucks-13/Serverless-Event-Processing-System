@@ -289,3 +289,9 @@ def test_search_and_delete_event():
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
     asyncio.run(run())
+
+def test_routing_summary_and_prune():
+    async def run():
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            tra

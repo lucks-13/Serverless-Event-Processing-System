@@ -278,8 +278,9 @@ async def prune_old_events(body: Optional[PruneIn] = None):
         action = "admin.prune",
         actor_mode = get_app_mode(),
         target_id = "events-retention",
-        detail = f"older_than_minutes = {minutes} removed = {}"
+        detail = f"older_than_minutes = {minutes} removed = {removed_count}"
     )
+    return {"status" : "pruned", "removed_count" : removed_count, "cutoff" : cutoff_iso}
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
