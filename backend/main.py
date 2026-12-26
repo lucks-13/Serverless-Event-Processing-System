@@ -12,10 +12,14 @@ from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
 from worker import clear_dlq, enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop
+from datetime import datetime, timedelta, timezone
 
 REQUEST_COUNT = 0
 REQUEST_ERRORS = 0
 REQUEST_DURATION_SUM_SEC = 0.0
+
+class PruneIn(BaseModel):
+    older_than_minutes : int = 1440
 
 class RequeueIn(BaseModel):
     events : List[EventIn]
@@ -235,6 +239,12 @@ async def search_events(q : str = Query(default = "", min_length = 1)):
         if needle in haystack:
             matches.append(record)
     return matches
+
+@app.get("/events/routing-summary")
+async def routing_summary():
+    summary : Dict[str, Dict[str, int]] = {}
+    for record in store.events.values():
+        
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
