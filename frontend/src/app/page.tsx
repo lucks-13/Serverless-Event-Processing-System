@@ -495,9 +495,9 @@ export default function DashboardPage() {
           ))}
         </section>
 
-        <div className="border-b-2 border-[#C7BCEB] bg-[#FFF4E6] p-5">
+        {/* <div className="border-b-2 border-[#C7BCEB] bg-[#FFF4E6] p-5">
           <TelemetryGraphs events={events} routingSummary={routingSummary} />
-        </div>
+        </div> */}
 
         <section className="grid grid-cols-1 border-b-2 border-[#C7BCEB] lg:grid-cols-12">
           <div className="border-b-2 border-[#C7BCEB] bg-[#FFFDF9] p-5 lg:col-span-7 lg:border-b-0 lg:border-r-2">
