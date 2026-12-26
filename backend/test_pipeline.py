@@ -298,5 +298,9 @@ def test_routing_summary_and_prune():
             async with AsyncClient(transport = transport, base_url = "http://test") as client:
                 res = await client.post(
                     "/events",
-                    json = {"events_id" : "evt-route-1", "event"}
+                    json = {"events_id" : "evt-route-1", "event_type" : "order.paid", "payload" : {}}
                 )
+                assert res.status_code == 202
+                await asyncio.sleep(0.35)
+                summary = await client.get("/events/routing-summary")
+                assert summary.status_code == 2
