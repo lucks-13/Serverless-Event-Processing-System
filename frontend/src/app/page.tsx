@@ -301,9 +301,14 @@ export default function DashboardPage() {
     }
   }
 
-  async function requeueEventRow(id: String) {
+  async function requeueEventRow(id: string) {
     try {
-        const res = await fetch(`${base}/events`)
+      const res = await fetch(`${base}/events/${encodeURIComponent(id)}/requeue`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...adminHeaders() },
+        body: JSON.stringify({ simulate_failure: false }),
+      });
+      setNotice(res.ok ? )
     }
   }
 
