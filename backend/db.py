@@ -109,4 +109,7 @@ def delete_events_before(cutoff_iso : str) -> int:
         return 0
     rows = load_event_rows()
     removed_ids = []
-    
+    for row in rows:
+        status = row.get("status")
+        created_at = row.get("created_at", "")
+        if status in 
