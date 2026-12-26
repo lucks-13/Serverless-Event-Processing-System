@@ -259,7 +259,14 @@ async def routing_summary():
 async def prune_old_events(body: Optional[PruneIn] = None):
     req = body or PruneIn()
     minutes = max(1, req.older_than_minutes)
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes = minutes)       
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes = minutes)
+    cutoff_iso = cutoff.isoformat()
+    removed_ids = [
+        event_id
+        for event_id, record in store.events.items()
+        if record.status in ("processed", "failed_dlq")
+        and event_id 
+    ]       
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
