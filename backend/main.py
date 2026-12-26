@@ -244,7 +244,8 @@ async def search_events(q : str = Query(default = "", min_length = 1)):
 async def routing_summary():
     summary : Dict[str, Dict[str, int]] = {}
     for record in store.events.values():
-        
+        handler = str(record.payload.get("routed_to") or route_event(record.event_type))
+        bucket = summary.setdefault(handler, {"total" : 0, "processed" : 0, "failed_dlq" : 0, "active" : 0})
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
