@@ -377,7 +377,7 @@ export default function DashboardPage() {
             Prune older than (min):{" "}
             <input type = "number" min = {1} value = {pruneMinutes} onChange = {(e) => setPruneMinutes(Number(e.target.value) || 1440)} />
         </label>{" "}
-        <button 
+        <button type = "number" onClick = {() => void}
       </div>
       {notice && <p>{notice}</p>}
       <hr />
