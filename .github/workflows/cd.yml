@@ -1,0 +1,113 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Override image tag to deploy"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build & Push Container Images
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute release tag
+        id: meta
+        run: |
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            TAG="${{ inputs.image_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB.REF#refs/tags/}"
+          else
+            TAG="sha-${GITHUB.SHA::7}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "IMAGE_PREFIX=ghcr.io/${{ github.repository_owner }}" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/serverless-event-backend:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE_PREFIX }}/serverless-event-backend:latest
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args:
+            NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/serverless-event-frontend:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE_PREFIX }}/serverless-event-frontend:latest
+
+  deploy:
+    name: Deploy to Production Host
+    runs-on: ubuntu-latest
+    needs: publish
+    environment: production
+    steps:
+      - name: Checkout compose manifest
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docker-compose.prod.yml
+
+      - name: Install SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync compose file and deploy
+        env:
+          IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+          TAG: ${{ needs.publish.outputs.tag }}
+        run: |
+          ssh "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "mkdir -p '${{ secrets.DEPLOY_PATH }}'"
+          scp docker-compose.prod.yml "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}/docker-compose.yml"
+          ssh "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<EOF
+            set -euo pipefail
+            cd "${{ secrets.DEPLOY_PATH }}"
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            export BACKEND_IMAGE="${IMAGE_PREFIX}/serverless-event-backend:${TAG}"
+            export FRONTEND_IMAGE="${IMAGE_PREFIX}/serverless-event-frontend:${TAG}"
+            export APP_MODE="internal"
+            export ADMIN_TOKEN="${{ secrets.ADMIN_TOKEN }}"
+            export CORS_ORIGINS="${{ secrets.CORS_ORIGINS }}"
+            export ALLOW_PRIVATE_TARGETS="false"
+            export MAX_RETRIES="${{ vars.MAX_RETRIES || '3' }}"
+            export RETRY_BASE_DELAY="${{ vars.RETRY_BASE_DELAY || '0.2' }}"
+            docker compose pull
+            docker compose up -d --remove-orphans
+            docker compose ps
+          EOF
