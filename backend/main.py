@@ -220,7 +220,18 @@ async def list_events(status : Optional[str] = Query(default=None), event_type :
         items = [r for r in items if r.event_type == event_type]
     return items
 
-@app
+@app.get("/events/search")
+async def search_events(q : str = Query(default = "", min_length = 1)):
+    needle = q.strip().lower()
+    matches = []
+    for record in store.events.values():
+        haystack = " ".join([
+            record.event_id,
+            record.event_type,
+            record.status,
+            record.delivery_mode,
+            str
+        ]).lower()
 
 @app.get("/dlq")
 async def list_dlq():
