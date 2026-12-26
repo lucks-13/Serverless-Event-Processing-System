@@ -324,4 +324,6 @@ def test_export_events_json_and_jsonl():
                     "/events",
                     json = {"event_id" : "evt-exp-1", "event_type" : "order.created", "payload" : {"amt" : 15}}
                 )
-                assert 
+                assert res.status_code == 202
+                await asyncio.sleep(0.35)
+                json_res = await client.get("/")
