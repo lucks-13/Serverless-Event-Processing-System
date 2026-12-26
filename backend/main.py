@@ -216,7 +216,14 @@ async def seed_demo():
     )
     return {"seeded" : results, "duplicate_demo" : dup_check["status"]}
 
-@app.get()
+@app.get("/worker/status")
+async def worker_status():
+    return {
+        "queue_depth" : event_queue.qsize(),
+        "in_flight" : len(store.in_flight_ids),
+        "dlq_size" : len(store.dlq),
+        
+    }
 
 @app.get("/events")
 async def list_events(status : Optional[str] = Query(default=None), event_type : Optional[str] = Query(default=None)):
