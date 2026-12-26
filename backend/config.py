@@ -31,3 +31,12 @@ def get_retry_base_delay() -> float:
         return max(0.05, float(os.getenv("RETRY_BASE_DELAY", "0.2")))
     except ValueError:
         return 0.2
+
+def allow_public_demo_seed() -> bool:
+    return os.getenv("ALLOW_PUBLIC_DEMO_SEED", "false").strip().lower() == "true"
+
+def get_public_seed_cooldown_sec() -> float:
+    try:
+        return max(5.0, float(os.getenv("PUBLIC_SEED_COOLDOWN_SEC", "30")))
+    except ValueError:
+        return 30.0
