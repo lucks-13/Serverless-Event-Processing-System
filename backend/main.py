@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from config import get_app_mode, get_cors_origins
+from config import get_app_mode, get_cors_origins, get_max_retries, get_retry_base_delay
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
