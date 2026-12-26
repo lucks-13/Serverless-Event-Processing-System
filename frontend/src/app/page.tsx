@@ -301,6 +301,12 @@ export default function DashboardPage() {
     }
   }
 
+  async function requeueEventRow(id: String) {
+    try {
+        const res = await fetch(`${base}/events`)
+    }
+  }
+
   return (
     <main>
       <h1>Serverless Event Processing System</h1>
