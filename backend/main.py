@@ -12,17 +12,7 @@ from config import get_app_mode, get_cors_origins
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
-from worker import (
-    byok_secrets,
-    clear_dlq,
-    enqueue_event,
-    event_queue,
-    get_dlq_items,
-    replay_dlq,
-    requeue_event,
-    route_event,
-    worker_loop,
-)
+from worker import byok_secrets, clear_dlq, discard_byok_secret, enqueue_event, event_queue, get_dlq_items, replay_dlq, requeue_event, route_event, worker_loop
 from datetime import datetime, timedelta, timezone
 
 REQUEST_COUNT = 0
@@ -50,6 +40,7 @@ def hydrate_from_db() -> None:
             store.processed_ids.add(record.event_id)
         elif record.status == "failed_dlq":
             store.dlq.append(record)
+            store.dlq_ids.add(record.event_id)
         elif record.status in ("queued", "retrying"):
             store.in_flight_ids.add(record.event_id)
 
@@ -201,7 +192,10 @@ async def seed_demo():
         if store.is_duplicate(item.event_id):
             results.append({"event_id" : item.event_id, "status" : "duplicate"})
             continue
-        safe_target_url = validate_target_url(item.target_url)
+        try:
+            safe_target_url = validate_target_url(item.target_url)
+        except ValueError as exc:
+            raise HTTPException(status_code = 422, detail = str(exc)) from exc
         record = EventRecord(
             event_id = item.event_id,
             event_type = item.event_type,

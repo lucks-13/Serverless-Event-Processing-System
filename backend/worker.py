@@ -28,7 +28,7 @@ def persist(record : EventRecord) -> None:
     )
 
 def discard_byok_secret(event_id : str) -> None:
-    
+    byok_secrets.pop(event_id, None)
 
 async def enqueue_event(record : EventRecord, api_key : Optional[str] = None) -> None:
     if api_key:
@@ -69,7 +69,8 @@ async def worker_loop() -> None:
                         record.error_message = None
                     store.processed_ids.add(record.event_id)
                     store.in_flight_ids.discard(record.event_id)
-                    byok_secrets.pop(record.event_id, None)
+                    store.dlq_ids.discard(record.event_id)
+                    discard_byok_secret(record.event_id)
                     persist(record)
                     break
                 except Exception as exc:
@@ -81,7 +82,8 @@ async def worker_loop() -> None:
                     else:
                         record.status = "failed_dlq"
                         store.in_flight_ids.discard(record.event_id)
-                        byok_secrets.pop(record.event_id, None)
+                        store.dlq_ids.add(record.event_id)
+                        discard_byok_secret(record.event_id)
                         store.dlq.append(record)
                         persist(record)
         finally:
@@ -95,6 +97,7 @@ async def replay_dlq(event_id : str) -> bool:
             record.status = "queued"
             record.attempts = 0
             record.error_message = None
+            store.dlq_ids.discard(event_id)
             store.in_flight_ids.add(record.event_id)
             persist(record)
             await event_queue.put(record)
@@ -106,6 +109,7 @@ async def requeue_event(event_id : str, payload_override : Optional[Dict[str, An
     if not existing:
         return None
     store.processed_ids.discard(event_id)
+    store.dlq_ids.discard(event_id)
     store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
     next_payload = (
         {**payload_override, "routed_to" : route_event(existing.event_type)}
@@ -135,6 +139,7 @@ def clear_dlq() -> int:
     count = len(store.dlq)
     for item in store.dlq:
         store.in_flight_ids.discard(item.event_id)
-        byok_secrets.pop(item.event_id, None)
+        store.dlq_ids.discard(item.event_id)
+        discard_byok_secret(item.event_id)
     store.dlq.clear()
     return count
