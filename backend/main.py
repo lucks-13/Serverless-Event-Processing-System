@@ -255,8 +255,11 @@ async def routing_summary():
             bucket["active"] += 1
     return summary
 
-
-        
+@app.post("/admin/prune", dependencies = [Depends(require_admin_token)])
+async def prune_old_events(body: Optional[PruneIn] = None):
+    req = body or PruneIn()
+    minutes = max(1, req.older_than_minutes)
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes = minutes)       
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
