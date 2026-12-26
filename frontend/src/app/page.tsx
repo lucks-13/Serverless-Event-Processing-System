@@ -344,7 +344,7 @@ export default function DashboardPage() {
                 <span>Synced {lastSyncedAt || "--:--:--"}</span>
               </div>
               <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-[#241B4B] sm:text-[30px]">
-                Event Control Plane
+                Serverless Event Processing System
               </h1>
             </div>
           </div>
