@@ -190,4 +190,6 @@ def test_audit_and_prometheus(monkeypatch):
                 await worker_task
     asyncio.run(run())
 
-def test_re
+def test_requeue_processed_event():
+    async def run():
+        worker_task = asyncio
