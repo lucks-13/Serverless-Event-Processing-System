@@ -242,7 +242,11 @@ async def delete_event(event_id : str):
     if not record:
         raise HTTPException(status_code = 404, detail = "Event not found")
     if record.event_id in store.in_flight_ids:
-        raise HTTPException(status_code = )
+        raise HTTPException(status_code = 409, detail = "Cannot delete an in flight event")
+    store.events.pop(event_id, None)
+    store.processed_ids.discard(event_id)
+    store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
+    db.
 
 @app.get("/dlq")
 async def list_dlq():
