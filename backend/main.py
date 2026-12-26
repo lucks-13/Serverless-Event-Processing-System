@@ -230,8 +230,19 @@ async def search_events(q : str = Query(default = "", min_length = 1)):
             record.event_type,
             record.status,
             record.delivery_mode,
-            str
+            str(record.payload)
         ]).lower()
+        if needle in haystack:
+            matches.append(record)
+    return matches
+
+@app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
+async def delete_event(event_id : str):
+    record = store.events.get(event_id)
+    if not record:
+        raise HTTPException(status_code = 404, detail = "Event not found")
+    if record.event_id in store.in_flight_ids:
+        raise HTTPException(status_code = )
 
 @app.get("/dlq")
 async def list_dlq():
