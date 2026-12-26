@@ -282,4 +282,10 @@ def test_search_and_delete_event():
                 deleted = await client.delete("/events/evt-search-9")
                 assert deleted.status_code == 200
                 assert deleted.json()["status"] == "deleted"
-                missing = await 
+                missing = await client.get("/events/evt-search-9")
+                assert missing.status_code == 404
+        finally:
+            worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
+    asyncio.run(run())
