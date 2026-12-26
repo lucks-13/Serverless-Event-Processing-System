@@ -26,6 +26,17 @@ type Metrics = {
   avg_attempts: number;
 };
 
+type WorkerStatus = {
+  queue_depth: number;
+  in_flight: number;
+  dlq_size: number;
+  pending_byok_secrets: number;
+  max_retries: number;
+  retry_base_delay: number;
+};
+
+type 
+
 type HealthInfo = {
   status: string;
   mode: string;
