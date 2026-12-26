@@ -363,7 +363,7 @@ export default function DashboardPage() {
         <a href={exportUrl("jsonl")} target="_blank" rel="noreferrer">Export JSONL</a>
       </p>
       <div>
-       <label>
+        <label>
           Backend URL :{" "}
           <input type = "text" value = {apiUrl} onChange = {(e) => setApiUrl(e.target.value)} />
         </label>{" "}
@@ -372,17 +372,17 @@ export default function DashboardPage() {
           <input type = "password" value = {adminToken} onChange = {(e) => setAdminToken(e.target.value)} placeholder = "internal mode only" />
         </label>{" "}
         <button type = "button" onClick = {() => void refresh()}>Refresh</button>{" "}
-        <button type = "button" onClick = {() => void seedDemo()}>Seed Demo</button>
+        <button type = "button" onClick = {() => void seedDemo()}>Seed Demo</button>{" "}
         <label>
-            Prune older than (min):{" "}
-            <input type = "number" min = {1} value = {pruneMinutes} onChange = {(e) => setPruneMinutes(Number(e.target.value) || 1440)} />
+          Prune older than (min):{" "}
+          <input type = "number" min = {1} value = {pruneMinutes} onChange = {(e) => setPruneMinutes(Number(e.target.value) || 1440)} />
         </label>{" "}
-        <button type = "number" onClick = {() => void}
+        <button type = "button" onClick = {() => void pruneEvents()}>Prune</button>
       </div>
       {notice && <p>{notice}</p>}
       <hr />
-      <h2>Metrics</h2>
-      <pre>{JSON.stringify(metrics ?? {}, null, 2)}</pre>
+      <h2>Metrics and Worker</h2>
+      <pre>{JSON.stringify(metrics ?? {}, worker: )}</pre>
       <hr />
       <h2>Ingest Event</h2>
       <div>
