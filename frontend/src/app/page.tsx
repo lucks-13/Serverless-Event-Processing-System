@@ -109,11 +109,16 @@ export default function DashboardPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const q = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
-      const [hRes, mRes, eRes, dRes] = await Promise.all([
+      const trimmedSearch = searchQuery.trim();
+      const eventsUrl = trimmedSearch
+        ? `${base}/events/search?q=${encodeURIComponent(trimmedSearch)}`
+        : `${base}/events${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ""}`;
+      const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
         fetch(`${base}/health`),
         fetch(`${base}/metrics`),
-        fetch(`${base}/events${q}`),
+        fetch(`${base}/worker/status`)
+        fetch(`${base}/events/routing-summary}`),
+        fetch(`eventsUrl`),
         fetch(`${base}/dlq`),
       ]);
       if (!hRes.ok || !mRes.ok || !eRes.ok || !dRes.ok) {
