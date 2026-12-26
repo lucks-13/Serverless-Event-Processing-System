@@ -416,7 +416,7 @@ export default function DashboardPage() {
         </label>{" "}
         <label>
           event_type:{" "}
-          <input type = "text" value = {eventType} onChange={(e) => setEventType(e.target.value)} />
+          <input type = "text" value = {eventType} onChange = {(e) => setEventType(e.target.value)} />
         </label>{" "}
         <label>
           <input type = "checkbox" checked = {simulateFailure} onChange = {(e) => setSimulateFailure(e.target.checked)} />{" "}
@@ -443,7 +443,7 @@ export default function DashboardPage() {
       </div>
       <hr />
       <h2>Dead Letter Queue ({dlq.length})</h2>
-      <button type="button" onClick={() => void replayAllDlq()}>Replay All DLQ</button>{" "}
+      <button type = "button" onClick = {() => void replayAllDlq()}>Replay All DLQ</button>{" "}
       <button type = "button" onClick = {() => void clearDlq()}>Purge DLQ</button>
       {dlq.length === 0 ? (
         <p>No failed events in DLQ.</p>
@@ -468,7 +468,10 @@ export default function DashboardPage() {
           <option value = "processed">processed</option>
           <option value = "failed_dlq">failed_dlq</option>
         </select>
-      </label>
+      </label>{" "}
+      <label>
+        Search:{" "}
+        <input type = "text" value={}
       <table border = {1} cellPadding = {4}>
         <thead>
           <tr>
