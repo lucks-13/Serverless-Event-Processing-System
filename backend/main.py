@@ -127,7 +127,16 @@ async def ingest_events_batch(body : BatchEventsIn):
     if len(body.events) > 100:
         raise HTTPException(status_code = 422, detail = "Batch size cannot exceed 100 events")
     results = []
-    for payload 
+    for payload in body.events:
+        if store.is_duplicate(payload.event_id):
+            results.append({"event_id" : payload.event, "status" : "duplicate"})
+            continue
+        try:
+            safe_target_url = validate_target_url(payload.target_url)
+        except ValueError as exc:
+            results.append({
+                "event"
+            })
 
 @app.post("/events/{event_id}/requeue", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = None):
