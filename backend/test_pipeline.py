@@ -218,4 +218,6 @@ def test_requeue_processed_event():
                 assert ev["payload"]["amt"] == 99
         finally:
             worker_task.cancel()
-            with
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
+    asyncio.run(run())

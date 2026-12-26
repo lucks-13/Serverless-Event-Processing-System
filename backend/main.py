@@ -2,7 +2,8 @@ import db
 import time
 import store
 import asyncio
-from typing import Optional
+from typing import Any, Dict, List, Optional
+from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +18,7 @@ REQUEST_ERRORS = 0
 REQUEST_DURATION_SUM_SEC = 0.0
 
 class RequeueIn(BaseModel):
+    events : List[EventIn]
     payload : Optional[Dict[str, Any]] = None
     target_url : Optional[str] = None
     api_key : Optional[str] = None
