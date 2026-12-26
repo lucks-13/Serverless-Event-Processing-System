@@ -597,7 +597,11 @@ export default function DashboardPage() {
                   Routing Summary
                 </h2>
                 <span className="font-mono text-[11px] text-neutral-500">
-                  queue: {workerStatus?.queue_depth ?? 0} // retries: {workerStatus?.max_retries ?? 3}
+                  queue: {workerStatus?.queue_depth ?? 0}
+                  <span className="mx-1.5 text-neutral-400" aria-hidden="true">
+                    /
+                  </span>
+                  retries: {workerStatus?.max_retries ?? 3}
                 </span>
               </div>
               <div className="mt-3 overflow-x-auto border border-neutral-300 dark:border-neutral-800">
