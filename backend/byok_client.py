@@ -6,7 +6,11 @@ from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urljoin
 from security import validate_target_url
 
-class SafeRedirectHandler(urllib.)
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        resolved = urljoin(req.full_url, newurl)
+        validate_target_url(resolved)
+        return super().redirect_request(req, fp, code, msg, headers, resolved)
 
 def post_json_sync(url: str, body: Dict[str, Any], api_key: Optional[str], timeout_sec: float = 4.0) -> Tuple[bool, str]:
     headers = {
