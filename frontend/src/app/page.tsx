@@ -72,9 +72,12 @@ export default function DashboardPage() {
   const [apiKey, setApiKey] = useState("");
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [pruneMinutes, setPruneMinutes] = useState(1440);
 
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const []
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [dlq, setDlq] = useState<EventRecord[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
