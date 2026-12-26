@@ -319,3 +319,9 @@ def test_export_events_json_and_jsonl():
         worker_task = asyncio.create_task(worker_loop())
         try:
             transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                res = await client.post(
+                    "/events",
+                    json = {"event_id" : "evt-exp-1", "event_type" : "order.created", "payload" : {"amt" : 15}}
+                )
+                assert 
