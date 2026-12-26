@@ -116,23 +116,27 @@ export default function DashboardPage() {
       const [hRes, mRes, wRes, rRes, eRes, dRes] = await Promise.all([
         fetch(`${base}/health`),
         fetch(`${base}/metrics`),
-        fetch(`${base}/worker/status`)
-        fetch(`${base}/events/routing-summary}`),
-        fetch(`eventsUrl`),
+        fetch(`${base}/worker/status`),
+        fetch(`${base}/events/routing-summary`),
+        fetch(eventsUrl),
         fetch(`${base}/dlq`),
       ]);
-      if (!hRes.ok || !mRes.ok || !eRes.ok || !dRes.ok) {
+      if (!hRes.ok || !mRes.ok || !wRes.ok || !rRes.ok || !eRes.ok || !dRes.ok) {
         setNotice("Backend returned an error");
         return;
       }
-      const [hData, mData, eData, dData] = await Promise.all([
+      const [hData, mData, wData, rData, eData, dData] = await Promise.all([
         hRes.json(),
         mRes.json(),
+        wRes.json(),
+        rRes.json(),
         eRes.json(),
         dRes.json(),
       ]);
       setHealth(hData);
       setMetrics(mData);
+      setWorkerStatus(wData);
+      setRoutingSummary(rData);
       setEvents(eData);
       setDlq(dData);
       await loadAudit(adminHeaders());
@@ -140,7 +144,7 @@ export default function DashboardPage() {
     } catch {
       setNotice("Backend unreachable");
     }
-  }, [adminHeaders, base, loadAudit, statusFilter]);
+  }, [adminHeaders, base, loadAudit, searchQuery, statusFilter]);
 
   useEffect(() => {
     let active = true;
