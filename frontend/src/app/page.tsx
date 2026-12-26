@@ -349,15 +349,18 @@ export default function DashboardPage() {
 
   function exportUrl(format: "json" | "jsonl") {
     const params = new URLSearchParams({ format });
-    if (statusFilter) params.
+    if (statusFilter) params.set("status", statusFilter);
+    return `${base}/events/export?${params.toString()}`;
   }
 
   return (
     <main>
       <h1>Serverless Event Processing System</h1>
       <p>
-        Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required:{" "} <strong>{health?.auth_required ? "yes" : "no"}</strong> |{" "}
-        <a href={`${base}/metrics/prometheus`} target="_blank" rel="noreferrer">Prometheus metrics</a>
+        Mode: <strong>{health?.mode ?? "unknown"}</strong> | Auth required:{" "}<strong>{health?.auth_required ? "yes" : "no"}</strong> |{" "}
+        <a href={`${base}/metrics/prometheus`} target="_blank" rel="noreferrer">Prometheus metrics</a> |{" "}
+        
+
       </p>
         <div>
         <label>
