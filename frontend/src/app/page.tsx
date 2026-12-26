@@ -317,7 +317,11 @@ export default function DashboardPage() {
 
   async function deleteEventRow(id: string) {
     try {
-        const res = await fetch
+        const res = await fetch(`${base}/events/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+            headers: adminHeaders(),
+        });
+        setNotice(res.ok ? `Deleted ${id}` : `Delete failed for ${id} ()`)
     }
   }
 
