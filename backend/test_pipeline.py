@@ -269,6 +269,13 @@ def test_search_and_delete_event():
                 res = await client.post(
                     "/events",
                     json = {
-                        "event_id" : ""
+                        "event_id" : "evt-search-9",
+                        "event_type" : "order.refunded",
+                        "payload" : {"ticket" : "INV-8842"}
                     }
                 )
+                assert res.status_code == 202
+                await asyncio.sleep(0.35)
+                found = await client("/events/search", params = {"q" : "inv-8842"})
+                assert found.status_code == 200
+                assert []
