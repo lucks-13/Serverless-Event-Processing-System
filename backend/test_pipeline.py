@@ -201,6 +201,9 @@ def test_requeue_processed_event():
                     json = {
                         "event_id" : "evt-requeue-1",
                         "event_type" : "order.created",
-                        "payload" : {"amt" : }
+                        "payload" : {"amt" : 25}
                     }
                 )
+                assert res.status_code == 202
+                await asyncio.sleep(0.35)
+                requeue = await client.post()
