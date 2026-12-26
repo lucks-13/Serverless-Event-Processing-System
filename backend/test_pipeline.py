@@ -278,4 +278,8 @@ def test_search_and_delete_event():
                 await asyncio.sleep(0.35)
                 found = await client("/events/search", params = {"q" : "inv-8842"})
                 assert found.status_code == 200
-                assert []
+                assert [r["event_id"] for r in found.json()] == ["evt-search-9"]
+                deleted = await client.delete("/events/evt-search-9")
+                assert deleted.status_code == 200
+                assert deleted.json()["status"] == "deleted"
+                missing = await 
