@@ -135,8 +135,18 @@ async def ingest_events_batch(body : BatchEventsIn):
             safe_target_url = validate_target_url(payload.target_url)
         except ValueError as exc:
             results.append({
-                "event"
+                "event_id" : payload.event_id,
+                "status" : "invalid",
+                "detail" : str(exc)
             })
+            continue
+        record = EventRecord(
+            event_id = payload.event_id,
+            event_type = payload.event_type,
+            payload = {**payload.payload, "routed_to" : route_event(payload.event_type)},
+            simulate_failure = payload.simulate_filure,
+            target_url = 
+        )
 
 @app.post("/events/{event_id}/requeue", status_code = 202, dependencies = [Depends(require_admin_token)])
 async def requeue_existing_event(event_id : str, body : Optional[RequeueIn] = None):
