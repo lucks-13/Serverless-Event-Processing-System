@@ -227,4 +227,13 @@ def test_batch_ingest_and_get_event():
         worker_task = asyncio.create_task(worker_loop())
         try:
             transport = ASGITransport(app = app)
-            as
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                res = await client.post(
+                    "/events/batch",
+                    json = {
+                        "events" : [
+                            {"event_id" : "batch-1", "event_type" : "order.created", "payload" : {"amt" : 5}},
+                            {"event_id" : "batch-2", "event_type" : "iot.temperature", "payload" : {"c" : 22}}
+                        ]
+                    }
+                )
