@@ -189,3 +189,5 @@ def test_audit_and_prometheus(monkeypatch):
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
     asyncio.run(run())
+
+def test_re
