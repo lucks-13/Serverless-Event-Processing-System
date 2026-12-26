@@ -311,7 +311,11 @@ async def export_events(format : str = "json", pattern = "^(json|jsonl)$", statu
         items = [r for r in items if r.event_type == event_type]
     serialized = [r.model_dump() for r in items]
     if format == "jsonl":
-        
+        body = "\n".join(json.dump(row) for row in serialized) + ("\n" if serialized else "")
+        return Response(
+            content = body,
+            media_type = "application"
+        )
 
 @app.get("/dlq")
 async def list_dlq():
