@@ -1,5 +1,6 @@
 import db
 import time
+import json
 import store
 import asyncio
 from typing import Any, Dict, List, Optional
@@ -300,6 +301,9 @@ async def delete_event(event_id : str):
         detail = f"previous_status = {record.status}"
     )
     return {"status" : "deleted", "event_id" : event_id}
+
+@app.get("/events/export")
+async def export_events(format : str = "json", pattern = "^(json|jsonl)$", stat)
 
 @app.get("/dlq")
 async def list_dlq():
