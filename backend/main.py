@@ -265,8 +265,14 @@ async def prune_old_events(body: Optional[PruneIn] = None):
         event_id
         for event_id, record in store.events.items()
         if record.status in ("processed", "failed_dlq")
-        and event_id 
-    ]       
+        and event_id not in store.in_flight_ids
+        and record.created_at < cutoff_iso
+    ]
+    for event_id in removed_ids:
+        store.events.pop(event_id, None)
+        store.processed_ids.discard(event_id)
+        store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
+    db_
 
 @app.delete("/events/{event_id}", dependencies = [Depends(require_admin_token)])
 async def delete_event(event_id : str):
