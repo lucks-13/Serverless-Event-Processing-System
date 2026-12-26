@@ -97,3 +97,9 @@ def list_audit_rows(limit : int = 50) -> List[Dict[str, Any]]:
         }
         for r in rows
     ]
+
+def delete_event_row(event_id : str) -> None:
+    if not DB_PATH.exists():
+        return
+    with connect() as conn:
+        conn.execute("DELETE FROM events WHERE event_id = ?", (event_id,))

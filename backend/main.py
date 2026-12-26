@@ -220,6 +220,8 @@ async def list_events(status : Optional[str] = Query(default=None), event_type :
         items = [r for r in items if r.event_type == event_type]
     return items
 
+@app
+
 @app.get("/dlq")
 async def list_dlq():
     return get_dlq_items()

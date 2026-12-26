@@ -257,4 +257,5 @@ def test_batch_ingest_and_get_event():
         finally:
             worker_task.cancel()
             with pytest.raises(asyncio.CancelledError):
-                await 
+                await worker_task
+    asyncio.run(run())
