@@ -67,13 +67,13 @@ const DEFAULT_API =
 function statusPill(status: string): string {
   switch (status) {
     case "processed":
-      return "border-[#059669] bg-[#D1FAE5] text-[#065F46]";
+      return "border-[#00A878]/50 bg-[#E3FBF2] text-[#006B4D]";
     case "failed_dlq":
-      return "border-[#E11D48] bg-[#FFE4E6] text-[#9F1239]";
+      return "border-[#FF3B7F]/50 bg-[#FFE4EE] text-[#B5124D]";
     case "retrying":
-      return "border-[#EA580C] bg-[#FFEDD5] text-[#9A3412]";
+      return "border-[#FF8A00]/60 bg-[#FFF0D9] text-[#A85600]";
     default:
-      return "border-[#2563EB] bg-[#DBEAFE] text-[#1E40AF]";
+      return "border-[#3B5BFF]/50 bg-[#E8ECFF] text-[#2239B8]";
   }
 }
 
@@ -305,111 +305,64 @@ export default function DashboardPage() {
   }
 
   const fieldCls =
-    "w-full border-2 border-[#1E2559]/25 bg-[#FFFDF7] px-3 py-2 font-mono text-xs text-[#1E2559] placeholder:text-[#6B729E] focus:border-[#2563EB] focus:outline-none";
+    "w-full border-2 border-[#C7BCEB] bg-[#FFFDF9] px-3 py-2 font-mono text-xs text-[#241B4B] placeholder:text-[#8E84B5] focus:border-[#3B5BFF] focus:outline-none";
   const btnPrimary =
-    "border-2 border-[#1E2559] bg-[#2563EB] px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shadow-[3px_3px_0px_#1E2559] transition hover:bg-[#1D4ED8] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-45 cursor-pointer";
-  const btnMint =
-    "border-2 border-[#1E2559] bg-[#059669] px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shadow-[3px_3px_0px_#1E2559] transition hover:bg-[#047857] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-45 cursor-pointer";
+    "border-2 border-[#2239B8] bg-[#3B5BFF] px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF9] shadow-[2px_2px_0px_#2239B8] transition hover:bg-[#2A49EB] disabled:opacity-45 cursor-pointer";
   const btnInk =
-    "border-2 border-[#1E2559] bg-[#FFFDF7] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#1E2559] shadow-[3px_3px_0px_#F59E0B] transition hover:bg-[#FDECC8] disabled:opacity-45 cursor-pointer";
+    "border-2 border-[#241B4B] bg-[#FFF4E6] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#241B4B] shadow-[2px_2px_0px_#C7BCEB] transition hover:bg-[#FFEAD2] disabled:opacity-45 cursor-pointer";
   const btnDanger =
-    "border-2 border-[#1E2559] bg-[#E11D48] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shadow-[3px_3px_0px_#1E2559] transition hover:bg-[#BE123C] disabled:opacity-45 cursor-pointer";
+    "border-2 border-[#B5124D] bg-[#FF3B7F] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFFDF9] shadow-[2px_2px_0px_#B5124D] transition hover:bg-[#E82A6E] disabled:opacity-45 cursor-pointer";
 
-  const kpis: Array<{
-    label: string;
-    value: number | string;
-    accent: string;
-    bg: string;
-  }> = [
-    {
-      label: "Events",
-      value: metrics?.total_events ?? 0,
-      accent: "#2563EB",
-      bg: "#EFF6FF",
-    },
-    {
-      label: "Processed",
-      value: metrics?.processed ?? 0,
-      accent: "#059669",
-      bg: "#ECFDF5",
-    },
-    {
-      label: "Queued",
-      value: metrics?.queued ?? 0,
-      accent: "#0891B2",
-      bg: "#ECFEFF",
-    },
-    {
-      label: "Retrying",
-      value: metrics?.retrying ?? 0,
-      accent: "#EA580C",
-      bg: "#FFF7ED",
-    },
-    {
-      label: "DLQ",
-      value: metrics?.dlq_size ?? 0,
-      accent: "#E11D48",
-      bg: "#FFF1F2",
-    },
-    {
-      label: "In Flight",
-      value: workerStatus?.in_flight ?? 0,
-      accent: "#7C3AED",
-      bg: "#F5F3FF",
-    },
-    {
-      label: "BYOK Keys",
-      value: workerStatus?.pending_byok_secrets ?? 0,
-      accent: "#D97706",
-      bg: "#FEF3C7",
-    },
-    {
-      label: "Avg Try",
-      value: metrics?.avg_attempts ?? 0,
-      accent: "#1E2559",
-      bg: "#FDECC8",
-    },
+  const kpis: Array<[string, number | string, string, string]> = [
+    ["Events", metrics?.total_events ?? 0, "#3B5BFF", "bg-[#E8ECFF]"],
+    ["Processed", metrics?.processed ?? 0, "#00A878", "bg-[#E3FBF2]"],
+    ["Queued", metrics?.queued ?? 0, "#3B5BFF", "bg-[#E8ECFF]"],
+    ["Retrying", metrics?.retrying ?? 0, "#FF8A00", "bg-[#FFF0D9]"],
+    ["DLQ", metrics?.dlq_size ?? 0, "#FF3B7F", "bg-[#FFE4EE]"],
+    ["In Flight", workerStatus?.in_flight ?? 0, "#7C3AED", "bg-[#F1E8FF]"],
+    ["BYOK Keys", workerStatus?.pending_byok_secrets ?? 0, "#FF8A00", "bg-[#FFF5DC]"],
+    ["Avg Try", metrics?.avg_attempts ?? 0, "#0099CC", "bg-[#E0F7FF]"],
   ];
 
   return (
-    <div className="min-h-screen bg-[#FFF7E6] text-[#1E2559] selection:bg-[#F59E0B] selection:text-[#1E2559]">
-      <div className="mx-auto max-w-[1420px] px-4 py-6 sm:px-6">
-        <header className="grid grid-cols-1 border-2 border-[#1E2559] bg-[#FFFDF7] shadow-[6px_6px_0px_#2563EB] lg:grid-cols-12">
+    <div className="min-h-screen bg-[#FFF4E6] text-[#241B4B] selection:bg-[#3B5BFF] selection:text-[#FFFDF9]">
+      <div className="mx-auto max-w-[1400px] border-x-2 border-[#C7BCEB] bg-[#FFF4E6]">
+        <header className="grid grid-cols-1 border-b-2 border-[#241B4B] bg-gradient-to-r from-[#FFEAD2] via-[#FFF4E6] to-[#F3E8FF] lg:grid-cols-12">
           <div className="flex items-stretch lg:col-span-7">
-            <div className="flex w-4 shrink-0 flex-col border-r-2 border-[#1E2559]">
-              <span className="flex-1 bg-[#E11D48]" />
-              <span className="flex-1 bg-[#F59E0B]" />
-              <span className="flex-1 bg-[#059669]" />
-              <span className="flex-1 bg-[#2563EB]" />
+            <div className="flex w-3.5 shrink-0 flex-col">
+              <span className="flex-1 bg-[#FF3B7F]" />
+              <span className="flex-1 bg-[#FF8A00]" />
+              <span className="flex-1 bg-[#00A878]" />
+              <span className="flex-1 bg-[#3B5BFF]" />
             </div>
             <div className="px-5 py-4">
-              <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#4B558A]">
-                <span className="bg-[#FEF3C7] px-2 py-0.5 text-[#92400E]">
-                  FastAPI + Next.js
-                </span>
+              <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5A5180]">
+                <span>FastAPI + Next.js</span>
+                <span>/</span>
                 <span>Idempotent Queue</span>
+                <span>/</span>
                 <span>Synced {lastSyncedAt || "--:--:--"}</span>
               </div>
-              <h1 className="mt-1.5 text-2xl font-black tracking-[-0.03em] text-[#1E2559] sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-[#241B4B] sm:text-[30px]">
                 Event Control Plane
               </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#1E2559] bg-[#FDECC8] px-5 py-3.5 font-mono text-[11px] font-bold lg:col-span-5 lg:justify-end lg:border-t-0 lg:border-l-2">
-            <span className="border border-[#1E2559] bg-[#FFFDF7] px-2.5 py-1 uppercase">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#C7BCEB] bg-[#F7F1FF]/80 px-5 py-3 font-mono text-[11px] lg:col-span-5 lg:justify-end lg:border-t-0 lg:border-l-2">
+            <span className="border border-[#00A878]/50 bg-[#E3FBF2] px-2.5 py-1 font-semibold uppercase text-[#006B4D]">
               {health?.mode ?? "offline"}
             </span>
-            <span className="border border-[#1E2559] bg-[#FFFDF7] px-2.5 py-1 uppercase">
+            <span className="border border-[#7C3AED]/40 bg-[#F1E8FF] px-2.5 py-1 font-semibold uppercase text-[#5B21B6]">
               auth: {health?.auth_required ? "token" : "open"}
             </span>
             <button
               type="button"
               onClick={() => setLivePoll((v) => !v)}
-              className={`border-2 border-[#1E2559] px-2.5 py-1 uppercase cursor-pointer ${
+              className={`border-2 px-2.5 py-1 font-bold uppercase cursor-pointer ${
                 livePoll
-                  ? "bg-[#059669] text-[#FFFDF7]"
-                  : "bg-[#FFFDF7] text-[#1E2559]"
+                  ? "border-[#006B4D] bg-[#00A878] text-[#FFFDF9]"
+                  : "border-[#241B4B] bg-[#FFF4E6] text-[#241B4B]"
               }`}
             >
               {livePoll ? "Live 3s" : "Manual"}
@@ -418,7 +371,7 @@ export default function DashboardPage() {
               href={`${base}/metrics/prometheus`}
               target="_blank"
               rel="noreferrer"
-              className="border border-[#2563EB] bg-[#DBEAFE] px-2 py-1 text-[#1E40AF] hover:bg-[#BFDBFE]"
+              className="border border-[#3B5BFF]/40 bg-[#E8ECFF] px-2 py-1 font-semibold text-[#2239B8] hover:bg-[#DCE3FF]"
             >
               Prom
             </a>
@@ -426,7 +379,7 @@ export default function DashboardPage() {
               href={exportUrl("json")}
               target="_blank"
               rel="noreferrer"
-              className="border border-[#0891B2] bg-[#CFFAFE] px-2 py-1 text-[#155E75] hover:bg-[#A5F3FC]"
+              className="border border-[#C7BCEB] bg-[#FFFDF9] px-2 py-1 font-semibold text-[#241B4B] hover:bg-[#FFEAD2]"
             >
               JSON
             </a>
@@ -434,16 +387,16 @@ export default function DashboardPage() {
               href={exportUrl("jsonl")}
               target="_blank"
               rel="noreferrer"
-              className="border border-[#7C3AED] bg-[#EDE9FE] px-2 py-1 text-[#5B21B6] hover:bg-[#DDD6FE]"
+              className="border border-[#C7BCEB] bg-[#FFFDF9] px-2 py-1 font-semibold text-[#241B4B] hover:bg-[#FFEAD2]"
             >
               JSONL
             </a>
           </div>
         </header>
 
-        <section className="mt-5 grid grid-cols-1 gap-3 border-2 border-[#1E2559] bg-[#FDECC8] p-4 shadow-[4px_4px_0px_#1E2559] md:grid-cols-12">
+        <section className="grid grid-cols-1 gap-3 border-b-2 border-[#C7BCEB] bg-[#FFEAD2] px-5 py-3.5 md:grid-cols-12">
           <label className="md:col-span-4">
-            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#5A5180]">
               Backend Endpoint
             </span>
             <input
@@ -454,7 +407,7 @@ export default function DashboardPage() {
             />
           </label>
           <label className="md:col-span-3">
-            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#5A5180]">
               Admin Token
             </span>
             <input
@@ -465,7 +418,7 @@ export default function DashboardPage() {
               className={fieldCls}
             />
           </label>
-          <div className="flex flex-wrap items-end gap-2.5 md:col-span-5">
+          <div className="flex flex-wrap items-end gap-2 md:col-span-5">
             <button
               type="button"
               disabled={busy}
@@ -478,12 +431,12 @@ export default function DashboardPage() {
               type="button"
               disabled={busy}
               onClick={() => void runAdminAction("Seed Demo", "/demo/seed", "POST")}
-              className={btnMint}
+              className={btnPrimary}
             >
               Seed Demo
             </button>
-            <label className="flex items-center gap-1.5 border-2 border-[#1E2559] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[11px] font-semibold">
-              <span className="text-[#4B558A]">TTL(m)</span>
+            <label className="flex items-center gap-1.5 border-2 border-[#C7BCEB] bg-[#FFFDF9] px-2.5 py-1.5 font-mono text-[11px] font-semibold">
+              <span className="text-[#5A5180]">TTL(m)</span>
               <input
                 type="number"
                 min={1}
@@ -491,7 +444,7 @@ export default function DashboardPage() {
                 onChange={(e) =>
                   setPruneMinutes(Math.max(1, Number(e.target.value) || 1440))
                 }
-                className="w-16 bg-transparent text-right text-[#1E2559] outline-none"
+                className="w-16 bg-transparent text-right text-[#241B4B] outline-none"
               />
             </label>
             <button
@@ -510,7 +463,7 @@ export default function DashboardPage() {
         </section>
 
         {notice && (
-          <div className="mt-4 flex items-center justify-between border-2 border-[#1E2559] bg-[#FEF3C7] px-4 py-2.5 font-mono text-xs font-bold text-[#92400E] shadow-[3px_3px_0px_#EA580C]">
+          <div className="flex items-center justify-between border-b-2 border-[#FF8A00] bg-[#FFF0D9] px-5 py-2.5 font-mono text-xs font-semibold text-[#8A4700]">
             <span>{notice}</span>
             <button
               type="button"
@@ -522,45 +475,44 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-          {kpis.map((kpi) => (
+        <section className="grid grid-cols-2 gap-3 border-b-2 border-[#C7BCEB] bg-[#F3E8FF]/65 p-5 sm:grid-cols-4 lg:grid-cols-8">
+          {kpis.map(([label, value, accent, tint]) => (
             <div
-              key={kpi.label}
-              className="border-2 border-[#1E2559] p-3.5 shadow-[3px_3px_0px_#1E2559]"
-              style={{ backgroundColor: kpi.bg }}
+              key={label}
+              className={`border-2 border-[#C7BCEB] ${tint} p-3.5 shadow-[3px_3px_0px_#DFD5F5]`}
             >
-              <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#4B558A]">
-                <span>{kpi.label}</span>
+              <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5180]">
+                <span>{label}</span>
                 <span
-                  className="h-2.5 w-2.5 border border-[#1E2559]"
-                  style={{ backgroundColor: kpi.accent }}
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: accent }}
                 />
               </div>
-              <div className="mt-1.5 font-mono text-2xl font-black text-[#1E2559] tabular-nums">
-                {kpi.value}
+              <div className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-[#241B4B]">
+                {value}
               </div>
             </div>
           ))}
         </section>
 
-        <div className="mt-5">
+        <div className="border-b-2 border-[#C7BCEB] bg-[#FFF4E6] p-5">
           <TelemetryGraphs events={events} routingSummary={routingSummary} />
         </div>
 
-        <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#7C3AED] lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-[#1E2559]/15 pb-2.5">
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+        <section className="grid grid-cols-1 border-b-2 border-[#C7BCEB] lg:grid-cols-12">
+          <div className="border-b-2 border-[#C7BCEB] bg-[#FFFDF9] p-5 lg:col-span-7 lg:border-b-0 lg:border-r-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#241B4B]">
                 Ingest Event
               </h2>
-              <span className="bg-[#EDE9FE] px-2 py-0.5 font-mono text-[10px] font-bold text-[#5B21B6]">
-                order.* -> billing · iot.* -> telemetry
+              <span className="border border-[#7C3AED]/30 bg-[#F3E8FF] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#5B21B6]">
+                order.* → billing · iot.* → telemetry
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label>
-                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A5180]">
                   event_id
                 </span>
                 <input
@@ -571,7 +523,7 @@ export default function DashboardPage() {
                 />
               </label>
               <label>
-                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A5180]">
                   event_type
                 </span>
                 <input
@@ -581,13 +533,13 @@ export default function DashboardPage() {
                   className={fieldCls}
                 />
               </label>
-              <label className="flex items-end pb-2 font-mono text-xs font-semibold text-[#1E2559]">
+              <label className="flex items-end pb-2 font-mono text-xs font-semibold text-[#241B4B]">
                 <span className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={simulateFailure}
                     onChange={(e) => setSimulateFailure(e.target.checked)}
-                    className="h-4 w-4 accent-[#E11D48]"
+                    className="h-4 w-4 accent-[#FF3B7F]"
                   />
                   simulate_failure
                 </span>
@@ -595,7 +547,7 @@ export default function DashboardPage() {
             </div>
 
             <label className="mt-3 block">
-              <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
+              <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A5180]">
                 payload (JSON)
               </span>
               <textarea
@@ -608,7 +560,7 @@ export default function DashboardPage() {
 
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label>
-                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A5180]">
                   BYOK target_url
                 </span>
                 <input
@@ -620,7 +572,7 @@ export default function DashboardPage() {
                 />
               </label>
               <label>
-                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B558A]">
+                <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A5180]">
                   BYOK api_key
                 </span>
                 <input
@@ -632,7 +584,7 @@ export default function DashboardPage() {
               </label>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={busy}
@@ -652,21 +604,21 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-5 border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#0891B2] lg:col-span-5">
+          <div className="flex flex-col justify-between gap-5 bg-[#FFF9F2] p-5 lg:col-span-5">
             <div>
-              <div className="flex items-center justify-between border-b border-[#1E2559]/15 pb-2.5">
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#241B4B]">
                   Routing Matrix
                 </h2>
-                <span className="bg-[#E0F2FE] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0369A1]">
+                <span className="font-mono text-[10px] font-semibold text-[#5A5180]">
                   depth {workerStatus?.queue_depth ?? 0} · max{" "}
                   {workerStatus?.max_retries ?? 3}x
                 </span>
               </div>
-              <div className="mt-3 overflow-x-auto border border-[#1E2559]/25">
+              <div className="mt-3 overflow-x-auto border-2 border-[#C7BCEB] bg-[#FFFDF9]">
                 <table className="w-full border-collapse font-mono text-xs">
                   <thead>
-                    <tr className="border-b border-[#1E2559]/20 bg-[#FDECC8] text-left text-[10px] uppercase text-[#1E2559]">
+                    <tr className="border-b-2 border-[#C7BCEB] bg-[#F3E8FF] text-left text-[10px] uppercase text-[#4B3F72]">
                       <th className="px-3 py-2">Handler</th>
                       <th className="px-2.5 py-2">Total</th>
                       <th className="px-2.5 py-2">OK</th>
@@ -677,7 +629,7 @@ export default function DashboardPage() {
                   <tbody>
                     {Object.keys(routingSummary).length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-3 py-3 text-[#4B558A]">
+                        <td colSpan={5} className="px-3 py-3 text-[#7C72A3]">
                           No handlers active yet.
                         </td>
                       </tr>
@@ -685,19 +637,19 @@ export default function DashboardPage() {
                       Object.entries(routingSummary).map(([handler, b]) => (
                         <tr
                           key={handler}
-                          className="border-b border-[#1E2559]/10 bg-[#FFF7E6]"
+                          className="border-b border-[#EAE3FA] hover:bg-[#FFF4E6]"
                         >
-                          <td className="px-3 py-2 font-bold text-[#1E2559]">
+                          <td className="px-3 py-2 font-bold text-[#241B4B]">
                             {handler}
                           </td>
                           <td className="px-2.5 py-2 tabular-nums">{b.total}</td>
-                          <td className="px-2.5 py-2 font-bold text-[#059669] tabular-nums">
+                          <td className="px-2.5 py-2 font-semibold tabular-nums text-[#006B4D]">
                             {b.processed}
                           </td>
-                          <td className="px-2.5 py-2 font-bold text-[#2563EB] tabular-nums">
+                          <td className="px-2.5 py-2 font-semibold tabular-nums text-[#2239B8]">
                             {b.active}
                           </td>
-                          <td className="px-2.5 py-2 font-bold text-[#E11D48] tabular-nums">
+                          <td className="px-2.5 py-2 font-semibold tabular-nums text-[#B5124D]">
                             {b.failed_dlq}
                           </td>
                         </tr>
@@ -708,9 +660,9 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="border-t-2 border-[#1E2559]/15 pt-4">
+            <div className="border-t-2 border-[#C7BCEB] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#E11D48]">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#B5124D]">
                   Dead Letter Queue ({dlq.length})
                 </h2>
                 <div className="flex gap-2">
@@ -737,17 +689,17 @@ export default function DashboardPage() {
                 </div>
               </div>
               {dlq.length === 0 ? (
-                <p className="mt-2 border border-dashed border-[#059669]/40 bg-[#ECFDF5] px-3 py-2 font-mono text-xs font-semibold text-[#065F46]">
+                <p className="mt-2 border border-dashed border-[#C7BCEB] bg-[#FFFDF9] px-3 py-2 font-mono text-xs text-[#6D6396]">
                   Queue clear.
                 </p>
               ) : (
-                <ul className="mt-2.5 divide-y divide-[#1E2559]/15 border-2 border-[#1E2559]">
+                <ul className="mt-2.5 divide-y divide-[#EAE3FA] border-2 border-[#FF3B7F]/40 bg-[#FFFDF9]">
                   {dlq.map((item) => (
                     <li
                       key={item.event_id}
-                      className="flex items-center justify-between gap-2 bg-[#FFF1F2] px-3 py-2 font-mono text-xs"
+                      className="flex items-center justify-between gap-2 px-3 py-2 font-mono text-xs"
                     >
-                      <span className="truncate text-[#9F1239]">
+                      <span className="truncate text-[#241B4B]">
                         <strong>{item.event_id}</strong> ·{" "}
                         {item.error_message || "failed"}
                       </span>
@@ -773,17 +725,17 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#F59E0B] lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2559]/15 pb-3">
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+        <section className="grid grid-cols-1 border-b-2 border-[#C7BCEB] lg:grid-cols-12">
+          <div className="bg-[#FFFDF9] p-5 lg:col-span-8 lg:border-r-2 lg:border-[#C7BCEB]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#241B4B]">
                 Event Ledger ({events.length})
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="border-2 border-[#1E2559]/25 bg-[#FFF7E6] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#1E2559]"
+                  className="border-2 border-[#C7BCEB] bg-[#FFF4E6] px-2.5 py-1.5 font-mono text-xs text-[#241B4B]"
                 >
                   <option value="">All statuses</option>
                   <option value="queued">queued</option>
@@ -796,7 +748,7 @@ export default function DashboardPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter id, type, payload..."
-                  className="w-52 border-2 border-[#1E2559]/25 bg-[#FFF7E6] px-2.5 py-1.5 font-mono text-xs text-[#1E2559]"
+                  className="w-52 border-2 border-[#C7BCEB] bg-[#FFF4E6] px-2.5 py-1.5 font-mono text-xs text-[#241B4B]"
                 />
                 {searchQuery && (
                   <button
@@ -810,10 +762,10 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-3 overflow-x-auto border border-[#1E2559]/25">
+            <div className="mt-3 overflow-x-auto border-2 border-[#C7BCEB]">
               <table className="w-full border-collapse font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2559]/20 bg-[#FDECC8] text-left text-[10px] uppercase text-[#1E2559]">
+                  <tr className="border-b-2 border-[#C7BCEB] bg-[#F3E8FF] text-left text-[10px] uppercase text-[#4B3F72]">
                     <th className="px-3 py-2">ID</th>
                     <th className="px-3 py-2">Type</th>
                     <th className="px-3 py-2">Status</th>
@@ -825,7 +777,7 @@ export default function DashboardPage() {
                 <tbody>
                   {events.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-3 py-5 text-[#4B558A]">
+                      <td colSpan={6} className="px-3 py-5 text-[#7C72A3]">
                         No matching events.
                       </td>
                     </tr>
@@ -836,16 +788,16 @@ export default function DashboardPage() {
                         <tr
                           key={ev.event_id}
                           onClick={() => setSelectedEvent(ev)}
-                          className={`border-b border-[#1E2559]/10 transition cursor-pointer ${
+                          className={`border-b border-[#EAE3FA] transition cursor-pointer ${
                             activeRow
-                              ? "bg-[#DBEAFE]"
-                              : "bg-[#FFFDF7] hover:bg-[#FFF7E6]"
+                              ? "bg-[#E8ECFF]"
+                              : "hover:bg-[#FFF4E6]"
                           }`}
                         >
-                          <td className="px-3 py-2 font-bold text-[#1E2559]">
+                          <td className="px-3 py-2 font-bold text-[#241B4B]">
                             {ev.event_id}
                             {ev.has_byok && (
-                              <span className="ml-1.5 border border-[#EA580C] bg-[#FFEDD5] px-1 text-[9px] font-bold text-[#9A3412]">
+                              <span className="ml-1.5 border border-[#FF8A00]/60 bg-[#FFF0D9] px-1 text-[9px] text-[#A85600]">
                                 BYOK
                               </span>
                             )}
@@ -853,15 +805,15 @@ export default function DashboardPage() {
                           <td className="px-3 py-2">{ev.event_type}</td>
                           <td className="px-3 py-2">
                             <span
-                              className={`inline-block border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(
-                                ev.status
-                              )}`}
+                              className={`inline-block border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(ev.status)}`}
                             >
                               {ev.status}
                             </span>
                           </td>
                           <td className="px-3 py-2">{ev.delivery_mode}</td>
-                          <td className="px-3 py-2 tabular-nums">{ev.attempts}</td>
+                          <td className="px-3 py-2 tabular-nums">
+                            {ev.attempts}
+                          </td>
                           <td
                             className="px-3 py-2 text-right"
                             onClick={(e) => e.stopPropagation()}
@@ -873,9 +825,7 @@ export default function DashboardPage() {
                                 onClick={() =>
                                   void runAdminAction(
                                     `Requeue ${ev.event_id}`,
-                                    `/events/${encodeURIComponent(
-                                      ev.event_id
-                                    )}/requeue`,
+                                    `/events/${encodeURIComponent(ev.event_id)}/requeue`,
                                     "POST",
                                     { simulate_failure: false }
                                   )
@@ -909,55 +859,53 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <aside className="border-2 border-[#1E2559] bg-[#FDECC8] p-5 shadow-[4px_4px_0px_#2563EB] lg:col-span-4">
-            <h2 className="border-b border-[#1E2559]/20 pb-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+          <aside className="bg-[#FFEAD2]/70 p-5 lg:col-span-4">
+            <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#241B4B]">
               Payload Inspector
             </h2>
             {!selectedEvent ? (
-              <p className="mt-3 border border-dashed border-[#1E2559]/30 bg-[#FFFDF7] p-3 font-mono text-xs text-[#4B558A]">
+              <p className="mt-3 border border-dashed border-[#C7BCEB] bg-[#FFFDF9] p-4 font-mono text-xs text-[#6D6396]">
                 Click any row in the ledger to inspect routing, delivery mode,
                 and JSON payload.
               </p>
             ) : (
               <div className="mt-3 space-y-3 font-mono text-xs">
-                <div className="flex items-center justify-between border-b border-[#1E2559]/20 pb-2">
-                  <span className="font-black text-[#1E2559]">
+                <div className="flex items-center justify-between border-b-2 border-[#C7BCEB] pb-2">
+                  <span className="font-extrabold text-[#241B4B]">
                     {selectedEvent.event_id}
                   </span>
                   <span
-                    className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(
-                      selectedEvent.status
-                    )}`}
+                    className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(selectedEvent.status)}`}
                   >
                     {selectedEvent.status}
                   </span>
                 </div>
-                <dl className="grid grid-cols-2 gap-2 border border-[#1E2559]/15 bg-[#FFFDF7] p-2.5 text-[11px]">
+                <dl className="grid grid-cols-2 gap-2 border border-[#C7BCEB] bg-[#FFFDF9] p-3 text-[11px]">
                   <div>
-                    <dt className="text-[#4B558A]">Type</dt>
-                    <dd className="font-bold text-[#1E2559]">
+                    <dt className="text-[#6D6396]">Type</dt>
+                    <dd className="font-bold text-[#241B4B]">
                       {selectedEvent.event_type}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#4B558A]">Delivery</dt>
-                    <dd className="font-bold text-[#0891B2]">
+                    <dt className="text-[#6D6396]">Delivery</dt>
+                    <dd className="font-bold text-[#5B21B6]">
                       {selectedEvent.delivery_mode}
                     </dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-[#4B558A]">Target URL</dt>
-                    <dd className="truncate text-[#1E2559]">
+                    <dt className="text-[#6D6396]">Target URL</dt>
+                    <dd className="truncate text-[#241B4B]">
                       {selectedEvent.target_url || "simulated"}
                     </dd>
                   </div>
                 </dl>
                 {selectedEvent.error_message && (
-                  <div className="border-2 border-[#E11D48] bg-[#FFE4E6] p-2 text-[11px] font-semibold text-[#9F1239]">
+                  <div className="border-2 border-[#FF3B7F]/50 bg-[#FFE4EE] p-2.5 text-[11px] font-semibold text-[#B5124D]">
                     {selectedEvent.error_message}
                   </div>
                 )}
-                <pre className="max-h-64 overflow-auto border-2 border-[#1E2559] bg-[#FFFDF7] p-3 text-[11px] text-[#1E2559]">
+                <pre className="max-h-64 overflow-auto border-2 border-[#7C3AED]/40 bg-[#231942] p-3 text-[11px] text-[#FCE7F3]">
                   {JSON.stringify(selectedEvent.payload, null, 2)}
                 </pre>
               </div>
@@ -965,19 +913,19 @@ export default function DashboardPage() {
           </aside>
         </section>
 
-        <section className="mt-5 border-2 border-[#1E2559] bg-[#FFFDF7] p-5 shadow-[4px_4px_0px_#059669]">
-          <h2 className="border-b border-[#1E2559]/15 pb-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#1E2559]">
+        <section className="bg-[#FFF9F2] p-5">
+          <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#241B4B]">
             Audit Trail ({audit.length})
           </h2>
           {audit.length === 0 ? (
-            <p className="mt-3 font-mono text-xs text-[#4B558A]">
+            <p className="mt-2 font-mono text-xs text-[#6D6396]">
               No audit records visible (provide X-Admin-Token in internal mode).
             </p>
           ) : (
-            <div className="mt-3 overflow-x-auto border border-[#1E2559]/25">
+            <div className="mt-3 overflow-x-auto border-2 border-[#C7BCEB] bg-[#FFFDF9]">
               <table className="w-full border-collapse font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2559]/20 bg-[#FDECC8] text-left text-[10px] uppercase text-[#1E2559]">
+                  <tr className="border-b-2 border-[#C7BCEB] bg-[#F3E8FF] text-left text-[10px] uppercase text-[#4B3F72]">
                     <th className="px-3 py-2">#</th>
                     <th className="px-3 py-2">Action</th>
                     <th className="px-3 py-2">Mode</th>
@@ -990,16 +938,16 @@ export default function DashboardPage() {
                   {audit.map((entry) => (
                     <tr
                       key={entry.id}
-                      className="border-b border-[#1E2559]/10 bg-[#FFF7E6]"
+                      className="border-b border-[#EAE3FA] hover:bg-[#FFF4E6]"
                     >
                       <td className="px-3 py-2 tabular-nums">{entry.id}</td>
-                      <td className="px-3 py-2 font-bold text-[#1E2559]">
+                      <td className="px-3 py-2 font-bold text-[#241B4B]">
                         {entry.action}
                       </td>
                       <td className="px-3 py-2">{entry.actor_mode}</td>
                       <td className="px-3 py-2">{entry.target_id || "-"}</td>
                       <td className="px-3 py-2">{entry.detail || "-"}</td>
-                      <td className="px-3 py-2 text-[#4B558A]">
+                      <td className="px-3 py-2 text-[#6D6396]">
                         {entry.created_at}
                       </td>
                     </tr>
