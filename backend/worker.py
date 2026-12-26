@@ -140,6 +140,8 @@ def clear_dlq() -> int:
     for item in store.dlq:
         store.in_flight_ids.discard(item.event_id)
         store.dlq_ids.discard(item.event_id)
+        store.events.pop(item.event_id, None)
         discard_byok_secret(item.event_id)
+        db.delete_event_row(item.event_id)
     store.dlq.clear()
     return count
