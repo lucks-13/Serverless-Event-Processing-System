@@ -206,4 +206,6 @@ def test_requeue_processed_event():
                 )
                 assert res.status_code == 202
                 await asyncio.sleep(0.35)
-                requeue = await client.post()
+                requeue = await client.post(
+                    "/events/evt-requeue-1"
+                )
