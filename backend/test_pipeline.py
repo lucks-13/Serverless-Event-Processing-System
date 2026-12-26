@@ -260,4 +260,15 @@ def test_batch_ingest_and_get_event():
                 await worker_task
     asyncio.run(run())
 
-def test_search_and_delete
+def test_search_and_delete_event():
+    async def run():
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app = app)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                res = await client.post(
+                    "/events",
+                    json = {
+                        "event_id" : ""
+                    }
+                )
