@@ -112,4 +112,14 @@ def delete_events_before(cutoff_iso : str) -> int:
     for row in rows:
         status = row.get("status")
         created_at = row.get("created_at", "")
-        if status in 
+        if status in ("processed", "failed_dlq") and created_at and created_at < cutoff_iso:
+            removed_ids.append(row["event_id"])
+    if not removed_ids:
+        return 0
+    placeholders = ",".join("?" for _ in removed_ids)
+    with connect() as conn:
+        conn.execute(
+            f"DELETE FROM events WHERE event_id IN ({placeholders})",
+            tuple(removed_ids)
+        )
+    return len(removed_ids)
