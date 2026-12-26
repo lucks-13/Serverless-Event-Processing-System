@@ -195,4 +195,12 @@ def test_requeue_processed_event():
         worker_task = asyncio.create_task(worker_loop())
         try:
             transport = ASGITransport(app = app)
-            async with AsyncClient(transport =)
+            async with AsyncClient(transport = transport, base_url = "http://test") as client:
+                res = await client.post(
+                    "/events",
+                    json = {
+                        "event_id" : "evt-requeue-1",
+                        "event_type" : "order.created",
+                        "payload" : {"amt" : }
+                    }
+                )
