@@ -333,4 +333,7 @@ def test_export_events_json_and_jsonl():
                 assert jsonl_res.status_code == 200
                 assert "evt-exp-1" in jsonl_res.text
         finally:
-            worker_task
+            worker_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker_task
+    asyncio.run(run())

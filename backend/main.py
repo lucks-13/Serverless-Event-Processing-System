@@ -12,7 +12,7 @@ from config import get_app_mode, get_cors_origins
 from models import EventIn, EventRecord
 from security import require_admin_token, validate_target_url
 from seed import get_demo_events
-from worker import clear_dlq, enqueue_event, get_dlq_items, replay_dlq, route_event, worker_loop
+from worker import byok_secrets, clear_dlq, enqueue_event, get_dlq_items, replay_dlq, requeue_event, route_event, worker_loop
 from datetime import datetime, timedelta, timezone
 
 REQUEST_COUNT = 0
@@ -215,6 +215,8 @@ async def seed_demo():
         detail = f"seeded = {len(results)} dup_check = {dup_check['status']}"
     )
     return {"seeded" : results, "duplicate_demo" : dup_check["status"]}
+
+@app.get()
 
 @app.get("/events")
 async def list_events(status : Optional[str] = Query(default=None), event_type : Optional[str] = Query(default=None)):
