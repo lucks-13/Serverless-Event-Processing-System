@@ -35,7 +35,12 @@ type WorkerStatus = {
   retry_base_delay: number;
 };
 
-type 
+type RoutingBucket = {
+  total: number;
+  processed: number;
+  failed_dlq: number;
+  active: number;
+};
 
 type HealthInfo = {
   status: string;
