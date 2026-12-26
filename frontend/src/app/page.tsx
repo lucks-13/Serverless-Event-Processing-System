@@ -77,7 +77,8 @@ export default function DashboardPage() {
 
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
-  const []
+  const [workerStatus, setWorkerStatus] = useState<WorkerStatus | null>(null);
+  const [routingSummary, setRoutingSummary] = useState<Record<string, RoutingBucket>>({});
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [dlq, setDlq] = useState<EventRecord[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
