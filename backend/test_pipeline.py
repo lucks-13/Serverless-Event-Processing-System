@@ -247,3 +247,6 @@ def test_batch_ingest_and_get_event():
                         ]
                     }
                 )
+                assert dup_res.status_code == 202
+                assert dup_res.json()["results"][0]["status"] == "duplicate"
+                single = await client.get("/events/batch")
