@@ -246,7 +246,14 @@ async def delete_event(event_id : str):
     store.events.pop(event_id, None)
     store.processed_ids.discard(event_id)
     store.dlq[:] = [item for item in store.dlq if item.event_id != event_id]
-    db.
+    db.delete_event_row(event_id)
+    db.record_audit(
+        action = "event.delete",
+        actor_mode = get_app_mode(),
+        target_id = event_id,
+        detail = f"previous_status = {record.status}"
+    )
+    return {"status" : "deleted", "event_id" : event_id}
 
 @app.get("/dlq")
 async def list_dlq():
