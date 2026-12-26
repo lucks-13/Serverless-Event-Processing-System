@@ -303,7 +303,12 @@ async def delete_event(event_id : str):
     return {"status" : "deleted", "event_id" : event_id}
 
 @app.get("/events/export")
-async def export_events(format : str = "json", pattern = "^(json|jsonl)$", stat)
+async def export_events(format : str = "json", pattern = "^(json|jsonl)$", status : Optional[str] = Query(default = None), event_type : Optional[str] = Query(default = None)):
+    items = list(store.events.values())
+    if status:
+        items = [r for r in items if r.status == status]
+    if event_type:
+        items = [r ]
 
 @app.get("/dlq")
 async def list_dlq():
