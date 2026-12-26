@@ -313,3 +313,9 @@ def test_routing_summary_and_prune():
             with pytest.raises(asyncio.CancelledError):
                 await worker_task
     asyncio.run(run())
+
+def test_export_events_json_and_jsonl():
+    async def run():
+        worker_task = asyncio.create_task(worker_loop())
+        try:
+            transport = ASGITransport(app = app)

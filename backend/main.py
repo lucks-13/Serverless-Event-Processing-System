@@ -320,7 +320,7 @@ async def export_events(format : str = "json", pattern = "^(json|jsonl)$", statu
     return Response(
         content = json.dumps(serialized, indent = 2),
         media_type = "applicaion/json; charset = utf-8",
-        headers = {"Content-"}
+        headers = {"Content-Disposition" : 'attachment; filename = "events.json"'}
     )
 
 @app.get("/dlq")
