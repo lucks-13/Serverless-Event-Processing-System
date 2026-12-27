@@ -70,4 +70,49 @@ cd backend
 python -m pytest -v
 ```
 
-# 
+# Key features and Endpoints
+
+Ingestion, Batching and Routing
+
+```
+GET    /health
+POST   /events
+POST   /events/batch
+GET    /events
+GET    /events/search
+GET    /events/routing-summary
+GET    /events/export
+GET    /events/{event_id}
+```
+
+Demo and Public Sandbox Endpoints
+
+```
+POST   /demo/seed
+POST   /demo/public-seed
+POST   /events/{event_id}/public-requeue
+POST   /dlq/{event_id}/public-replay
+POST   /dlq/public-replay-all
+```
+
+Admin ops, dlq and audit
+
+```
+POST   /events/{event_id}/requeue
+DELETE /events/{event_id}
+GET    /dlq
+POST   /dlq/{event_id}/replay
+POST   /dlq/replay-all
+DELETE /dlq
+POST   /admin/prune
+GET    /audit
+```
+
+Worker status and observability
+
+```
+GET    /worker/status
+GET    /metrics
+GET    /metrics/prometheus
+```
+
