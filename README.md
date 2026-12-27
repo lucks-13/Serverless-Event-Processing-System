@@ -37,5 +37,37 @@ cd Serverless-Event-Processing-System
 ## To run fullstac using docker
 
 ```
+docker-compose up --build
+```
+* Frontend UI: http://localhost:3000
+
+* FastAPI Backend & Docs: http://localhost:8000 (http://localhost:8000/docs)
+
+## Run the backend
+
+on a new terminal
 
 ```
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+## Run the frontend
+
+on a new terminal
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+## Run tests
+
+```
+cd backend
+python -m pytest -v
+```
+
+# 
