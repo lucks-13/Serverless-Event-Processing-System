@@ -116,3 +116,6 @@ GET    /metrics
 GET    /metrics/prometheus
 ```
 
+# What i have learned
+
+* Designing async python loop with sqlite wal hydration, idempotent, deduplication and bounded retries.
